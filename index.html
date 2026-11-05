@@ -65,9 +65,9 @@
     .topbar nav a:hover { background: var(--blue); color: var(--white); font-variation-settings: "wght" 800; }
 
     /* ─────────── HERO (scroll-gesteuert) ─────────── */
-    .hero { position: relative; height: 280vh; background: var(--pink); }
+    .hero { position: relative; background: var(--pink); }
     .hero-stage {
-      position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden;
+      position: relative; isolation: isolate; height: 100svh; min-height: 560px; overflow: hidden;
       display: flex; flex-direction: column; justify-content: center; gap: clamp(28px, 4vw, 48px);
       padding: 90px var(--gutter) 40px; color: var(--yellow);
     }
@@ -79,21 +79,23 @@
     .dot svg { width: 100%; height: 100%; animation: pulse 1.8s ease-in-out infinite; overflow: visible; }
     @keyframes pulse { 0%, 100% { transform: scale(.7); opacity: .35; } 50% { transform: scale(1.45); opacity: 1; } }
     .frost {
-      position: absolute; inset: -45% -8%; z-index: 2; pointer-events: none; opacity: 0;
-      -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
-      mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+      position: absolute; inset: 0 -8%; z-index: 2; pointer-events: none; opacity: 0;
       backdrop-filter: blur(var(--blur, 22px)); -webkit-backdrop-filter: blur(var(--blur, 22px));
-      background: rgba(255, 0, 168, .18);
+      transition: opacity 1.3s cubic-bezier(.37, 0, .63, 1);
     }
+    .hero.active .frost { opacity: 1; }
+    .hero.active .dot { opacity: 0; }
+    .hero.active .scroll-hint { opacity: 0; }
+    .eyebrow { position: relative; z-index: 5; }
     .words { position: absolute; z-index: 4; left: 50%; top: 46%; width: 100vw; transform: translate(-50%, -50%); height: 1.4em; pointer-events: none; }
     .words span {
       position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap;
       color: var(--purple); line-height: 1.1;
-      opacity: 0; filter: blur(8px); transform: translateY(14%);
-      transition: opacity .45s cubic-bezier(.16,1,.3,1), filter .45s cubic-bezier(.16,1,.3,1), transform .55s cubic-bezier(.16,1,.3,1);
+      opacity: 0; transform: translateY(12%);
+      transition: opacity .26s cubic-bezier(.16,1,.3,1), transform .32s cubic-bezier(.16,1,.3,1);
     }
-    .words span.on { opacity: 1; filter: blur(0); transform: translateY(0); }
-    .words span.gone { opacity: 0; filter: blur(6px); transform: translateY(-12%); transition-duration: .25s; }
+    .words span.on { opacity: 1; transform: translateY(0); }
+    .words span.gone { opacity: 0; transform: translateY(-10%); transition: opacity .14s cubic-bezier(.5,0,.75,0), transform .14s cubic-bezier(.5,0,.75,0); }
     .hero-bottom { position: relative; z-index: 5; display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; align-items: end; }
     .hero-bottom p { grid-column: span 6; font-size: clamp(18px, 1.9vw, 26px); line-height: 1.1; letter-spacing: -.01em; max-width: 30ch; font-weight: 500; }
     .meta { grid-column: 9 / span 4; border-inline: 1px solid rgba(255, 221, 0, .5); padding: 2px 20px; font-size: 12px; }
@@ -235,9 +237,9 @@
           <div class="dot" id="dot" aria-hidden="true">
             <svg viewBox="0 0 512 512"><polygon id="dot-shape" fill="#0033ff"/></svg>
           </div>
-          <div class="frost" id="frost" aria-hidden="true"></div>
           <div class="words script" id="words" aria-hidden="true"></div>
         </div>
+        <div class="frost" id="frost" aria-hidden="true"></div>
         <div class="hero-bottom">
           <p>Ich gestalte Poster, Marken und digitale Erlebnisse, irgendwo zwischen Schere, Kleber und Pixel.</p>
           <div class="meta pixel">
@@ -371,8 +373,8 @@
 
     function layoutHero() {
       titleSize = fitTitle(titleEl, wrap, document.getElementById("w1"), document.getElementById("w2"), dot, 0.12);
-      wordsEl.style.fontSize = Math.max(titleSize * 0.3, 44) + "px";
-      frost.style.setProperty("--blur", Math.max(titleSize / 9, 12) + "px");
+      wordsEl.style.fontSize = Math.max(titleSize * 0.31, 44) + "px";
+      frost.style.setProperty("--blur", Math.max(titleSize * 0.07, 14) + "px");
       fitTitle(document.getElementById("outro-title"), document.getElementById("outro-wrap"), document.getElementById("o1"), document.getElementById("o2"), document.getElementById("outro-dot"), 0.1);
     }
 
@@ -400,25 +402,56 @@
     }
     if (!reduce) { const seq = ["star", "square", "triangle"]; let si = 0; setInterval(() => morphTo(seq[si++ % 3]), 1800); }
 
-    // Scroll steuert: Verschwimmen + Wort-Wechsel
-    let lastWord = -1;
+    /* Ablauf wie im Original:
+       Erstes Scrollen/Wischen nach unten → Seite hält an, Überschrift verschwimmt,
+       Wörter laufen automatisch durch → danach geht das Scrollen normal weiter.
+       ⏱ TEMPO: hier einstellen */
+    const WORD_INTERVAL_MS = 520;     // Zeit pro Wort (Original: 380)
+    const FIRST_WORD_DELAY_MS = 450;  // kurze Pause, bis der Blur da ist
+    const FINAL_HOLD_MS = 1100;       // so lange bleibt das letzte Wort, bevor man weiterscrollen kann
+
+    let status = "idle";              // idle → playing → complete
+    function showWord(idx, prev) {
+      wordEls.forEach((el, i) => {
+        el.classList.toggle("on", i === idx);
+        el.classList.toggle("gone", i === prev && i !== idx);
+      });
+    }
+    function startSequence() {
+      if (status !== "idle") return;
+      status = "playing";
+      hero.classList.add("active");
+      document.documentElement.style.overflow = "hidden";
+      HERO_WORDS.forEach((_, i) => setTimeout(() => showWord(i, i - 1), FIRST_WORD_DELAY_MS + i * WORD_INTERVAL_MS));
+      setTimeout(() => {
+        status = "complete";
+        document.documentElement.style.overflow = "";
+      }, FIRST_WORD_DELAY_MS + (HERO_WORDS.length - 1) * WORD_INTERVAL_MS + FINAL_HOLD_MS);
+    }
+    const atTop = () => scrollY < 4;
+    const blockWhilePlaying = e => { if (status === "playing" && e.cancelable) e.preventDefault(); };
+    addEventListener("wheel", e => {
+      if (status === "idle" && atTop() && e.deltaY > 0) { if (e.cancelable) e.preventDefault(); startSequence(); return; }
+      blockWhilePlaying(e);
+    }, { passive: false });
+    let touchY = 0;
+    addEventListener("touchstart", e => { touchY = e.touches[0].clientY; }, { passive: true });
+    addEventListener("touchmove", e => {
+      if (status === "idle" && atTop() && touchY - e.touches[0].clientY > 6) { if (e.cancelable) e.preventDefault(); startSequence(); return; }
+      blockWhilePlaying(e);
+    }, { passive: false });
+    addEventListener("keydown", e => {
+      if (!["ArrowDown", "PageDown", " ", "End"].includes(e.key) || e.target.closest("input, textarea")) return;
+      if (status === "idle" && atTop()) { e.preventDefault(); startSequence(); return; }
+      if (status === "playing") e.preventDefault();
+    });
+    // Wer per Link (z. B. #posters) mitten auf der Seite landet, sieht den Hero direkt im Endzustand
     function updateHero() {
-      const p = progressOf(hero);
-      const active = p > 0.04;
-      const fade = clamp((p - 0.04) / 0.1, 0, 1);
-      frost.style.opacity = fade;
-      dot.style.opacity = 1 - fade;
-      hint.style.opacity = 1 - clamp(p / 0.04, 0, 1);
-      // Wörter verteilen sich gleichmäßig zwischen 10 % und 88 % Scroll-Fortschritt
-      let idx = active ? Math.floor(clamp((p - 0.1) / 0.78, 0, 0.9999) * HERO_WORDS.length) : -1;
-      if (idx !== lastWord) {
-        wordEls.forEach((el, i) => {
-          el.classList.toggle("on", i === idx);
-          el.classList.toggle("gone", i !== idx && i === lastWord);
-        });
-        lastWord = idx;
+      if (status === "idle" && !atTop()) {
+        status = "complete"; hero.classList.add("active"); showWord(HERO_WORDS.length - 1, -1);
       }
     }
+    if (reduce) { status = "complete"; hero.classList.add("active"); showWord(HERO_WORDS.length - 1, -1); }
 
     /* ── WEITERE ARBEITEN (Liste mit Bild-Vorschau) ── */
     const rows = document.getElementById("rows"), peek = document.getElementById("peek");
