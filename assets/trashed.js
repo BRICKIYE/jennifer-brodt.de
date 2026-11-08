@@ -74,9 +74,17 @@
     const N = 800, cv = document.createElement("canvas");
     cv.width = cv.height = N;
     const ctx = cv.getContext("2d");
+    ctx.filter = "blur(2px)";                         // feines Korn weg, nur Kratzer und Knicke bleiben
     ctx.drawImage(im, 0, 0, N, N);
+    ctx.filter = "none";
     const d = ctx.getImageData(0, 0, N, N), px = d.data;
-    const t = .12 + wear * .55, soft = .035;          // Schwelle steigt mit der Abnutzung; schmale Kante = voller Kontrast
+    // Abnutzung = Anteil der Fläche, der wegfällt (wear 0.1 ≈ 1,5 %), gleich stark bei jeder Textur
+    const hist = new Uint32Array(256);
+    for (let p = 0; p < px.length; p += 4) hist[px[p]]++;
+    const target = (px.length / 4) * Math.min(.6, wear * .15);
+    let acc = 0, level = 0;
+    while (level < 255 && acc + hist[level] <= target) acc += hist[level++];
+    const t = level / 255, soft = .02;               // schmale Kante = voller Kontrast
     for (let p = 0; p < px.length; p += 4) {
       const v = px[p] / 255;
       let k = (v - (t - soft)) / (2 * soft);
