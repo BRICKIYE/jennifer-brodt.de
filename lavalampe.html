@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lavalampe – Test</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+  <style>
+    :root { --margin: clamp(20px, 3.4vw, 48px); }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #1a0040; overflow: hidden; }
+    body { color: #fff; font: 400 16px/1.5 "Instrument Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .label { font-family: "JetBrains Mono", monospace; font-size: 11px; line-height: 16px; letter-spacing: .02em; text-transform: uppercase; opacity: .8; }
+    .ui { position: fixed; left: var(--margin); right: var(--margin); top: 24px; display: flex; justify-content: space-between; align-items: start; gap: 24px; pointer-events: none; }
+    .panel { pointer-events: auto; display: grid; gap: 10px; background: rgba(26, 0, 64, .45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.15); border-radius: 12px; padding: 12px 14px; }
+    .panel label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .panel input[type=range] { width: 130px; accent-color: #ff00a8; }
+    .panel input[type=checkbox] { accent-color: #ff00a8; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="ui">
+    <span class="label">Test · In der Lavalampe · live gerendert</span>
+    <div class="panel">
+      <label class="label">Gemalt <input type="checkbox" id="paint" checked></label>
+      <label class="label">Pinsel <input type="range" id="radius" min="2" max="7" step="0.5" value="5"></label>
+      <label class="label">Tempo <input type="range" id="speed" min="0.3" max="2.5" step="0.1" value="1"></label>
+    </div>
+  </div>
+
+  <script>
+  /* ═══════════ Lavalampe von innen ═══════════
+     Pass 1 · Szene:     Raymarching von Wachsblasen („Metaballs“), die ineinanderfließen.
+                         Jede Blase lebt einen Wachs-Zyklus: unten aufheizen → langsam ablösen →
+                         steigen → oben abkühlen und verharren → sinken.
+     Pass 2 · Richtung:  Für jeden Bildpunkt wird gemessen, in welche Richtung Kanten und Verläufe laufen.
+     Pass 3 · Glätten:   Diese Richtungen werden geglättet, damit die Striche ruhig fließen.
+     Pass 4 · Malen:     Anisotroper Kuwahara-Filter: Pinselstriche als gestreckte Ellipsen entlang der Richtung.
+     Pass 5 · Ausgabe:   Hochskalieren auf Bildschirmgröße, plus Leinwandkorn. */
+  const canvas = document.getElementById("c");
+  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false });
+  if (!gl) { document.body.style.background = "linear-gradient(#390099, #ff00a8)"; throw new Error("WebGL2 fehlt"); }
+  const floatOK = !!gl.getExtension("EXT_color_buffer_float");
+
+  const VERT = `#version 300 es
+    layout(location = 0) in vec2 p; out vec2 uv; void main(){ uv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
+
+  /* ── Pass 1: Szene ── */
+  const SCENE = `#version 300 es
+    precision highp float;
+    in vec2 uv; out vec4 o;
+    uniform vec2 res; uniform float time;
+    uniform vec3 trail[6];                                     // Kette, die der Maus folgt
+    #define NB 10
+
+    float hash(float n){ return fract(sin(n) * 43758.5453); }
+    float vnoise(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+      float a = hash(dot(i, vec2(1., 57.))), b = hash(dot(i + vec2(1., 0.), vec2(1., 57.)));
+      float c = hash(dot(i + vec2(0., 1.), vec2(1., 57.))), d = hash(dot(i + vec2(1., 1.), vec2(1., 57.)));
+      return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }
+    float fbm(vec2 x){ float v = 0., a = .5; for (int i = 0; i < 4; i++) { v += a * vnoise(x); x = x * 2.03 + 17.; a *= .5; } return v; }
+    float smin(float a, float b, float k){ float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
+
+    // Jede Blase kreist auf ihrer eigenen weichen Bahn (überlagerte Sinuskurven, nie Stillstand)
+    vec3 blobPos(int i, float t){
+      float fi = float(i);
+      float s1 = .11 + hash(fi * 1.7) * .09, s2 = .07 + hash(fi * 3.3) * .06, s3 = .05 + hash(fi * 5.1) * .05;
+      float p1 = hash(fi * 7.9) * 6.283, p2 = hash(fi * 9.4) * 6.283, p3 = hash(fi * 2.6) * 6.283;
+      return vec3(
+        sin(t * s2 + p2) * 2.4 + sin(t * s3 * 1.7 + p1) * .7,
+        sin(t * s1 + p1) * 2.5 + sin(t * s2 * 2.3 + p3) * .6,
+        6. + sin(t * s3 + p3) * 1.6);
+    }
+    float blobRad(int i){ return .5 + hash(float(i) * 4.4) * .55; }
+
+    float map(vec3 q, float t){
+      float d = 1e5;
+      for (int i = 0; i < NB; i++) d = smin(d, length(q - blobPos(i, t)) - blobRad(i), .85);
+      // Maus-Tropfen: kleiner werdende Kugeln entlang der Spur → dehnbar
+      for (int i = 0; i < 6; i++) d = smin(d, length(q - trail[i]) - (.62 - float(i) * .075), .7);
+      // Tropfen-Oberfläche: leichtes, langsames Rauschen
+      d += (vnoise(q.xy * 1.8 + vec2(t * .12, q.z)) - .5) * .07;
+      return d;
+    }
+    vec3 normal(vec3 q, float t){
+      vec2 e = vec2(.01, 0.);
+      vec3 g = vec3(map(q + e.xyy, t) - map(q - e.xyy, t), map(q + e.yxy, t) - map(q - e.yxy, t), map(q + e.yyx, t) - map(q - e.yyx, t));
+      return length(g) > 1e-6 ? normalize(g) : vec3(0., 0., -1.);
+    }
+
+    void main(){
+      vec2 p = (uv * 2. - 1.) * vec2(res.x / res.y, 1.);
+      float r2 = dot(p, p);
+      vec3 ro = vec3(0.), rd = normalize(vec3(p, 1.65));
+      float t = time;
+
+      // Flüssigkeit mit langsamen Strömungsschlieren
+      vec2 fq = vec2(p.x * 2.2, p.y * 1.5 - t * .035);
+      float flow = fbm(fq + vec2(fbm(fq * 1.3 + t * .02), fbm(fq * 1.1 - t * .015)) * 1.6);
+      vec3 liquid = mix(vec3(.95, .22, .38), vec3(.24, .02, .62), smoothstep(-.05, .55, uv.y));
+      liquid = mix(liquid, vec3(.02, .12, .7), smoothstep(.5, 1.1, uv.y) * .75);
+      liquid *= .62 + .75 * flow;
+
+      float dist = 0.; bool hit = false; vec3 q;
+      for (int s = 0; s < 80; s++) {
+        q = ro + rd * dist;
+        float d = map(q, t);
+        if (d < .004) { hit = true; break; }
+        dist += d * .7;
+        if (dist > 14.) break;
+      }
+      vec3 col = liquid;
+      if (hit) {
+        vec3 n = normal(q, t);
+        vec3 L = normalize(vec3(-.3, -1., -.4));                            // Licht von unten
+        float diff = max(dot(n, -L), 0.);
+        float rim = pow(1. - max(dot(n, -rd), 0.), 2.4);
+        float swirl = fbm(q.xy * 2.4 + q.z * 1.3 + t * .05);
+        vec3 wax = mix(vec3(.8, 0., .56), vec3(1., .03, .58), smoothstep(2.5, -1.5, q.y));
+        wax = mix(wax, vec3(1., .56, .12), smoothstep(-.5, -3., q.y) * .65 + pow(diff, 3.) * .3);
+        wax *= .7 + .6 * swirl;
+        col = wax * (.55 + .6 * diff) + rim * vec3(1., .75, .95) * .45 + vec3(1., .86, .1) * pow(diff, 7.) * .3;
+        col = mix(col, liquid, (1. - exp(-dist * .05)) * .45);
+        col = mix(col, liquid, smoothstep(.55, 1., rim) * .35);        // weicher Rand statt harter Kante
+      }
+      float fine = fbm(gl_FragCoord.xy / 5.5 + vec2(t * .15, -t * .3));     // Malgrund für den Pinsel
+      col *= .78 + .44 * fine;
+      col *= 1. - .3 * r2 / (1. + r2);
+      o = vec4(col, 1.);
+    }`;
+
+  /* ── Pass 2: Struktur-Tensor (in welche Richtung laufen die Kanten?) ── */
+  const TENSOR = `#version 300 es
+    precision highp float;
+    in vec2 uv; out vec4 o; uniform sampler2D tex; uniform vec2 texel;
+    float L(vec2 d){ return dot(texture(tex, uv + d * texel).rgb, vec3(.299, .587, .114)); }
+    void main(){
+      float gx = -L(vec2(-1, -1)) - 2. * L(vec2(-1, 0)) - L(vec2(-1, 1)) + L(vec2(1, -1)) + 2. * L(vec2(1, 0)) + L(vec2(1, 1));
+      float gy = -L(vec2(-1, -1)) - 2. * L(vec2(0, -1)) - L(vec2(1, -1)) + L(vec2(-1, 1)) + 2. * L(vec2(0, 1)) + L(vec2(1, 1));
+      o = vec4(gx * gx, gx * gy, gy * gy, 1.);
+    }`;
+  /* ── Pass 3: Tensor glätten ── */
+  const BLUR = `#version 300 es
+    precision highp float;
+    in vec2 uv; out vec4 o; uniform sampler2D tex; uniform vec2 texel;
+    void main(){
+      vec4 a = vec4(0.); float w = 0.;
+      for (int j = -3; j <= 3; j++) for (int i = -3; i <= 3; i++) {
+        float g = exp(-float(i * i + j * j) / 8.);
+        a += texture(tex, uv + vec2(i, j) * texel * 1.5) * g; w += g;
+      }
+      o = a / w;
+    }`;
+  /* ── Pass 4: anisotroper Kuwahara ── */
+  const KUWA = `#version 300 es
+    precision highp float;
+    in vec2 uv; out vec4 o;
+    uniform sampler2D tex, tensor; uniform vec2 texel; uniform float radius;
+    const int R = 9;
+    void main(){
+      vec3 t = texture(tensor, uv).xyz;
+      float E = t.x, F = t.y, G = t.z;
+      float root = sqrt((E - G) * (E - G) + 4. * F * F);
+      float l1 = .5 * (E + G + root), l2 = .5 * (E + G - root);
+      vec2 dir = vec2(l1 - E, -F);
+      dir = length(dir) > 1e-6 ? normalize(dir) : vec2(0., 1.);
+      float phi = -atan(dir.y, dir.x);
+      float A = (l1 + l2 > 1e-6) ? (l1 - l2) / (l1 + l2) : 0.;
+      float a = radius * clamp((1. + A), .3, 2.), b = radius * clamp(1. / (1. + A), .3, 2.);
+      float cphi = cos(phi), sphi = sin(phi);
+      vec3 m[8]; vec3 s[8]; float w[8];
+      for (int k = 0; k < 8; k++) { m[k] = vec3(0.); s[k] = vec3(0.); w[k] = 0.; }
+      for (int j = -R; j <= R; j++) for (int i = -R; i <= R; i++) {
+        vec2 off = vec2(float(i), float(j));
+        // in Ellipsen-Koordinaten umrechnen (gedreht + gestreckt entlang der Strichrichtung)
+        vec2 v = vec2((cphi * off.x - sphi * off.y) / a, (sphi * off.x + cphi * off.y) / b);
+        float vv = dot(v, v);
+        if (vv > 1.) continue;
+        vec3 c = texture(tex, uv + off * texel).rgb;
+        float g = exp(-3. * vv);
+        float ang = atan(v.y, v.x);
+        for (int k = 0; k < 8; k++) {
+          float wk = vv < .002 ? .125 : pow(max(0., cos(ang - float(k) * .7854)), 6.);
+          wk *= g; m[k] += c * wk; s[k] += c * c * wk; w[k] += wk;
+        }
+      }
+      vec3 acc = vec3(0.); float tot = 0.;
+      for (int k = 0; k < 8; k++) {
+        vec3 mean = m[k] / max(w[k], 1e-5); vec3 var = abs(s[k] / max(w[k], 1e-5) - mean * mean);
+        float wt = 1. / (1. + pow(sqrt(var.r + var.g + var.b) * 70., 8.));
+        acc += mean * wt; tot += wt;
+      }
+      o = vec4(acc / max(tot, 1e-5), 1.);
+    }`;
+  /* ── Pass 5: Ausgabe ── */
+  const OUT = `#version 300 es
+    precision highp float;
+    in vec2 uv; out vec4 o; uniform sampler2D tex; uniform vec2 texel;
+    void main(){
+      vec3 c = texture(tex, uv).rgb;
+      // ganz leicht nachschärfen, damit die Pinselkanten nach dem Hochskalieren klar bleiben
+      vec3 b = (texture(tex, uv + vec2(texel.x, 0.)).rgb + texture(tex, uv - vec2(texel.x, 0.)).rgb + texture(tex, uv + vec2(0., texel.y)).rgb + texture(tex, uv - vec2(0., texel.y)).rgb) * .25;
+      c = c + (c - b) * .35;
+      float n = fract(sin(dot(floor(gl_FragCoord.xy / 1.5), vec2(12.9898, 78.233))) * 43758.5453);
+      o = vec4(c * (.965 + .035 * n), 1.);                   // Leinwandkorn
+    }`;
+
+  const sh = (t, c) => { const s = gl.createShader(t); gl.shaderSource(s, c); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
+  const prog = f => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p)); return p; };
+  const P = { scene: prog(SCENE), tensor: prog(TENSOR), blur: prog(BLUR), kuwa: prog(KUWA), out: prog(OUT) };
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const U = (p, n) => gl.getUniformLocation(p, n);
+
+  function target(w, h, float) {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    if (float) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    return { t, fb, w, h };
+  }
+  const free = r => { if (r) { gl.deleteTexture(r.t); gl.deleteFramebuffer(r.fb); } };
+
+  let T = {};
+  function resize() {
+    const dpr = Math.min(devicePixelRatio, 1.5);
+    canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr);
+    const q = innerWidth < 800 ? .42 : .5;                   // Szene + Malen in reduzierter Auflösung
+    const w = Math.max(200, Math.round(innerWidth * q)), h = Math.max(200, Math.round(innerHeight * q));
+    Object.values(T).forEach(free);
+    T = { scene: target(w, h), tensor: target(w, h, floatOK), smooth: target(w, h, floatOK), paint: target(w, h) };
+  }
+  addEventListener("resize", resize); resize();
+
+  function pass(p, dst, src, extra) {
+    gl.useProgram(p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.fb : null);
+    gl.viewport(0, 0, dst ? dst.w : canvas.width, dst ? dst.h : canvas.height);
+    if (src) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src.t); gl.uniform1i(U(p, "tex"), 0);
+      gl.uniform2f(U(p, "texel"), 1 / src.w, 1 / src.h); }
+    if (extra) extra(p);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  const mouse = { tx: .5, ty: .5, active: false };
+  const trail = Array.from({ length: 6 }, () => [0, -9, 5.2]);
+  addEventListener("pointermove", e => { mouse.tx = e.clientX / innerWidth; mouse.ty = 1 - e.clientY / innerHeight; mouse.active = !e.target.closest(".panel"); });
+  addEventListener("pointerleave", () => { mouse.active = false; });
+  const paintEl = document.getElementById("paint"), radiusEl = document.getElementById("radius"), speedEl = document.getElementById("speed");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let simTime = 40, last = performance.now(), speed = 1;
+
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    speed += ((+speedEl.value) - speed) * .05;               // Tempo-Änderungen weich übernehmen
+    simTime += dt * speed * (reduce ? .2 : 1);
+
+    // Maus-Tropfen: jede Kugel folgt der vorherigen mit Verzögerung → dehnt sich beim Bewegen
+    const asp = innerWidth / innerHeight, depth = 5.2;
+    const target3 = mouse.active ? [(mouse.tx * 2 - 1) * asp * depth / 1.65, (mouse.ty * 2 - 1) * depth / 1.65, depth] : [0, -9, depth];
+    for (let i = 0; i < 6; i++) {
+      const lead = i === 0 ? target3 : trail[i - 1], k = i === 0 ? .12 : .32;
+      for (let a = 0; a < 3; a++) trail[i][a] += (lead[a] - trail[i][a]) * k;
+    }
+    pass(P.scene, T.scene, null, p => {
+      gl.uniform2f(U(p, "res"), T.scene.w, T.scene.h);
+      gl.uniform1f(U(p, "time"), simTime);
+      gl.uniform3fv(U(p, "trail"), trail.flat());
+    });
+    let result = T.scene;
+    if (paintEl.checked) {
+      pass(P.tensor, T.tensor, T.scene);
+      pass(P.blur, T.smooth, T.tensor);
+      pass(P.kuwa, T.paint, T.scene, p => {
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T.smooth.t); gl.uniform1i(U(p, "tensor"), 1);
+        gl.uniform1f(U(p, "radius"), +radiusEl.value);
+      });
+      result = T.paint;
+    }
+    pass(P.out, null, result);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

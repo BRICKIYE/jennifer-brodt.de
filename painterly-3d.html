@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painterly 3D – Test</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #111113; --ink-2: #5d5d66; --line: #e6e4e0; --margin: clamp(20px, 3.4vw, 48px); }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body { background: #f3efe6; color: var(--ink); font: 400 16px/1.5 "Instrument Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    .label { font-family: "JetBrains Mono", monospace; font-size: 11px; line-height: 16px; letter-spacing: .02em; text-transform: uppercase; color: var(--ink-2); }
+    .ui { position: fixed; left: var(--margin); right: var(--margin); top: 24px; display: flex; justify-content: space-between; align-items: start; gap: 24px; pointer-events: none; }
+    .ui h1 { font-size: clamp(24px, 2.6vw, 36px); line-height: 1.1; letter-spacing: -0.03em; font-weight: 500; }
+    .ui p { margin-top: 6px; }
+    .panel { pointer-events: auto; display: grid; gap: 10px; background: rgba(243, 239, 230, .85); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+    .panel label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .panel input[type=range] { width: 140px; accent-color: var(--ink); }
+    .split { position: fixed; top: 0; bottom: 0; width: 1px; background: rgba(17, 17, 19, .35); pointer-events: none; }
+    .tags { position: fixed; bottom: 20px; left: var(--margin); right: var(--margin); display: flex; justify-content: space-between; pointer-events: none; }
+  </style>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <div class="ui">
+    <div>
+      <span class="label">Test · Painterly 3D, live gerendert</span>
+      <h1>Ein Stillleben, in Echtzeit gemalt.</h1>
+      <p class="label">Ziehen zum Drehen · Maus links/rechts verschiebt die Trennlinie</p>
+    </div>
+    <div class="panel">
+      <label class="label">Pinsel <input type="range" id="radius" min="1" max="6" step="0.5" value="5.5"></label>
+      <label class="label">Kanten <input type="range" id="sharp" min="4" max="16" step="1" value="10"></label>
+      <label class="label">Nur gemalt <input type="checkbox" id="full"></label>
+    </div>
+  </div>
+  <div class="split" id="split"></div>
+  <div class="tags"><span class="label">← gemalt</span><span class="label">original 3D →</span></div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    /* ── Renderer, Kamera, Szene ── */
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(1);                                   // Malen ist rechenintensiv → 1x reicht
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    document.body.prepend(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf3efe6);
+    const camera = new THREE.PerspectiveCamera(35, 1, .1, 100);
+    camera.position.set(5.5, 3.6, 7.5);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, .9, 0);
+    controls.enableDamping = true;
+    controls.enablePan = false;
+    controls.minDistance = 5; controls.maxDistance = 14;
+    controls.maxPolarAngle = Math.PI * .48;
+    controls.autoRotate = true; controls.autoRotateSpeed = .6;
+
+    // Licht wie im Atelier: weiches Himmelslicht + eine Lampe mit Schatten
+    scene.add(new THREE.HemisphereLight(0xfff7e8, 0x8a7f72, 1.1));
+    const sun = new THREE.DirectionalLight(0xffffff, 2.4);
+    sun.position.set(4, 7, 3);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -5; sun.shadow.camera.right = 5; sun.shadow.camera.top = 5; sun.shadow.camera.bottom = -5;
+    sun.shadow.radius = 4;
+    scene.add(sun);
+
+    // Tisch / Boden
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(8, 64), new THREE.MeshStandardMaterial({ color: 0xe9e2d4, roughness: 1 }));
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+    // Formen in deinen Farben
+    const mat = (c, r = .45, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+    const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(.55, .2, 220, 32), mat(0xff00a8, .35));
+    knot.position.set(-.2, 1.55, .2);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(.55, 64, 32), mat(0xffdd00, .5));
+    ball.position.set(1.45, .55, .9);
+    const block = new THREE.Mesh(new THREE.BoxGeometry(.9, .9, .9), mat(0x0033ff, .6));
+    block.position.set(-1.6, .45, 1.0); block.rotation.y = .6;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(.4, 1.1, 48), mat(0x390099, .55));
+    cone.position.set(1.0, .55, -1.2);
+    const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(.55, .65, .7, 48), mat(0xf6f1e7, .9));
+    pedestal.position.set(-.2, .35, .2);
+    [knot, ball, block, cone, pedestal].forEach(o => { o.castShadow = o.receiveShadow = true; scene.add(o); });
+
+    // Gebogene Papierbögen mit deinen Collagen
+    const loader = new THREE.TextureLoader();
+    function paper(src, w, h, bend) {
+      const g = new THREE.PlaneGeometry(w, h, 40, 1);
+      const pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) { const x = pos.getX(i); pos.setZ(i, Math.sin((x / w) * Math.PI) * bend - bend * .5); }
+      g.computeVertexNormals();
+      const t = loader.load(src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: .9, side: THREE.DoubleSide }));
+      m.castShadow = m.receiveShadow = true; scene.add(m); return m;
+    }
+    const sheet1 = paper("bilder/collage-1.jpg", 1.6, 1.6 * 4060 / 2900, .35);
+    sheet1.position.set(-1.9, 1.2, -1.4); sheet1.rotation.set(0, .55, .05);
+    const sheet2 = paper("bilder/collage-2.jpg", 1.4, 1.4 * 4060 / 2900, -.3);
+    sheet2.position.set(2.3, 1.05, .1); sheet2.rotation.set(0, -.9, -.04);
+
+    /* ── Painterly-Nachbearbeitung (Kuwahara, Papari-Variante) ── */
+    const rt = new THREE.WebGLRenderTarget(1, 1, { samples: 4, colorSpace: THREE.SRGBColorSpace });
+    const post = new THREE.ShaderMaterial({
+      uniforms: { tDiffuse: { value: rt.texture }, texel: { value: new THREE.Vector2() }, radius: { value: 5.5 }, sharp: { value: 10 }, split: { value: .5 } },
+      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",
+      fragmentShader: `
+        uniform sampler2D tDiffuse; uniform vec2 texel; uniform float radius, sharp, split;
+        varying vec2 vUv;
+        const int R = 6;
+        void main(){
+          vec3 orig = texture2D(tDiffuse, vUv).rgb;
+          if (vUv.x > split) {
+            gl_FragColor = vec4(orig, 1.);
+            #include <colorspace_fragment>
+            return;
+          }
+          vec3 m[8]; vec3 s[8]; float w[8];
+          for (int k = 0; k < 8; k++) { m[k] = vec3(0.); s[k] = vec3(0.); w[k] = 0.; }
+          for (int j = -R; j <= R; j++) for (int i = -R; i <= R; i++) {
+            vec2 o = vec2(float(i), float(j));
+            float d = length(o);
+            if (d > radius) continue;
+            vec3 c = texture2D(tDiffuse, vUv + o * texel * 2.4).rgb;   // 2.4 → größere Striche bei gleicher Rechenzeit
+            float g = exp(-1.5 * d * d / (radius * radius));
+            float a = atan(o.y, o.x);
+            for (int k = 0; k < 8; k++) {
+              float wk = d < .5 ? .125 : pow(max(0., cos(a - float(k) * .7854)), 4.);
+              wk *= g;
+              m[k] += c * wk; s[k] += c * c * wk; w[k] += wk;
+            }
+          }
+          vec3 acc = vec3(0.); float tot = 0.;
+          for (int k = 0; k < 8; k++) {
+            vec3 mean = m[k] / w[k];
+            vec3 v = abs(s[k] / w[k] - mean * mean);
+            float wt = 1. / (1. + pow(sqrt(v.r + v.g + v.b) * 30., sharp * .5));
+            acc += mean * wt; tot += wt;
+          }
+          vec3 col = acc / max(tot, 1e-5);
+          // leichte Papierstruktur, damit es nach Farbe auf Papier aussieht
+          float n = fract(sin(dot(floor(gl_FragCoord.xy / 2.), vec2(12.9898, 78.233))) * 43758.5453);
+          col *= .97 + .03 * n;
+          gl_FragColor = vec4(col, 1.);
+          #include <colorspace_fragment>
+        }`,
+      depthTest: false, depthWrite: false
+    });
+    const postScene = new THREE.Scene();
+    const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
+
+    /* ── Bedienung ── */
+    const splitEl = document.getElementById("split"), full = document.getElementById("full");
+    let splitX = .5;
+    addEventListener("pointermove", e => { if (!e.target.closest(".panel")) splitX = e.clientX / innerWidth; });
+    document.getElementById("radius").addEventListener("input", e => post.uniforms.radius.value = +e.target.value);
+    document.getElementById("sharp").addEventListener("input", e => post.uniforms.sharp.value = +e.target.value);
+
+    function resize() {
+      const w = innerWidth, h = innerHeight;
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.fov = w / h < 1 ? 58 : 35;                          // Hochformat: weiterer Blick, damit alles ins Bild passt
+      camera.updateProjectionMatrix();
+      // Auf kleinen Bildschirmen in geringerer Auflösung malen → bleibt flüssig, wirkt sogar malerischer
+      const q = w < 800 ? .6 : 1;
+      rt.setSize(Math.round(w * q), Math.round(h * q));
+      post.uniforms.texel.value.set(1 / (w * q), 1 / (h * q));
+    }
+    addEventListener("resize", resize); resize();
+
+    const clock = new THREE.Clock();
+    renderer.setAnimationLoop(() => {
+      const t = clock.getElapsedTime();
+      knot.rotation.y = t * .35; knot.rotation.x = Math.sin(t * .4) * .2;
+      knot.position.y = 1.55 + Math.sin(t * .8) * .06;
+      sheet1.rotation.z = .05 + Math.sin(t * .6) * .03;
+      sheet2.rotation.z = -.04 + Math.sin(t * .5 + 1) * .03;
+      controls.update();
+      const sx = full.checked ? 1.01 : splitX;
+      post.uniforms.split.value = sx;
+      splitEl.style.left = (full.checked ? -10 : sx * innerWidth) + "px";
+      renderer.setRenderTarget(rt); renderer.render(scene, camera);
+      renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+    });
+  </script>
+</body>
+</html>
