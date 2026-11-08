@@ -12,11 +12,16 @@
    unten bei EIGENE_TEXTUREN ein. Weiß = Schrift bleibt, Schwarz = Schrift weg.
    ══════════════════════════════════════════════════════════════ */
 (() => {
+  // Aufbereitet aus deinen „Washed & Worn“-Texturen (Kontrast + Schwarz-Weiß, 800 px)
   const EIGENE_TEXTUREN = [
-    // "bilder/texturen/kopierpapier.jpg",
-    // "bilder/texturen/wand.jpg",
+    "bilder/texturen/maske-1.jpg",
+    "bilder/texturen/maske-2.jpg",
+    "bilder/texturen/maske-3.jpg",
+    "bilder/texturen/maske-4.jpg",
+    "bilder/texturen/maske-5.jpg",
+    "bilder/texturen/maske-6.jpg",
   ];
-  const SIZE = 640;                       // Kantenlänge der Textur in Pixeln
+  const SIZE = 640;                       // Darstellungsgröße der Textur in Pixeln
 
   // ── Erzeugte Textur (bis eigene Scans da sind) ──
   function hash(x, y, s) {
@@ -57,12 +62,42 @@
     return cv.toDataURL("image/png");
   }
 
+  // Echte Texturen: je nach Abnutzung verschwinden nur die dunkelsten Stellen (wenig)
+  // oder auch hellere Spuren (viel). Weiche Kante, damit es nach Druck aussieht, nicht nach Schere.
+  const loaded = EIGENE_TEXTUREN.map(src => new Promise(res => {
+    const im = new Image();
+    im.onload = () => res(im); im.onerror = () => res(null);
+    im.src = src;
+  }));
   const cache = {};
-  const texture = (wear, i) => {
-    if (EIGENE_TEXTUREN.length) return EIGENE_TEXTUREN[i % EIGENE_TEXTUREN.length];
-    const key = wear.toFixed(1);
+  function thresholdTexture(im, wear) {
+    const N = 800, cv = document.createElement("canvas");
+    cv.width = cv.height = N;
+    const ctx = cv.getContext("2d");
+    ctx.drawImage(im, 0, 0, N, N);
+    const d = ctx.getImageData(0, 0, N, N), px = d.data;
+    const t = .12 + wear * .55, soft = .07;           // Schwelle steigt mit der Abnutzung
+    for (let p = 0; p < px.length; p += 4) {
+      const v = px[p] / 255;
+      let k = (v - (t - soft)) / (2 * soft);
+      k = k < 0 ? 0 : k > 1 ? 1 : k;
+      k = k * k * (3 - 2 * k);
+      px[p] = px[p + 1] = px[p + 2] = k * 255; px[p + 3] = 255;
+    }
+    ctx.putImageData(d, 0, 0);
+    return cv.toDataURL("image/png");
+  }
+  async function texture(wear, i) {
+    if (EIGENE_TEXTUREN.length) {
+      const n = i % EIGENE_TEXTUREN.length, im = await loaded[n];
+      if (im) {
+        const key = n + ":" + wear.toFixed(2);
+        return cache[key] || (cache[key] = thresholdTexture(im, wear));
+      }
+    }
+    const key = "gen:" + wear.toFixed(1);
     return cache[key] || (cache[key] = makeTexture(11 + Math.round(wear * 10), wear));
-  };
+  }
 
   function mask(el, url, i) {
     const x = Math.round(hash(i, 7, 3) * SIZE), y = Math.round(hash(i, 8, 3) * SIZE);
@@ -72,19 +107,19 @@
     el.style.maskMode = "luminance";
   }
 
-  function init() {
-    // Dry: jede Überschrift bekommt einen anderen Ausschnitt der Textur
-    document.querySelectorAll(".trash").forEach((el, i) => {
+  async function init() {
+    // Dry: jede Überschrift bekommt eine andere Textur und einen anderen Ausschnitt
+    document.querySelectorAll(".trash").forEach(async (el, i) => {
       const wear = parseFloat(el.dataset.wear || "0.45");
-      mask(el, texture(wear, i), i + 1);
+      mask(el, await texture(wear, i), i + 1);
     });
     // Duplicator: unsichtbare Kopien, die beim Drüberfahren verrutschen
-    document.querySelectorAll(".trash-dup").forEach((el, i) => {
+    document.querySelectorAll(".trash-dup").forEach(async (el, i) => {
       if (el.dataset.dupReady) return;
       el.dataset.dupReady = "1";
       el.style.position = "relative";
       el.style.display = "inline-block";
-      const url = texture(.55, i + 20);
+      const url = await texture(.55, i + 2);
       const text = el.textContent;
       const main = document.createElement("span");
       main.className = "dup-main";
