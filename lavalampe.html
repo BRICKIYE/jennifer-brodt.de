@@ -53,7 +53,7 @@
     precision highp float;
     in vec2 uv; out vec4 o;
     uniform vec2 res; uniform float time;
-    #define NB 6
+    #define NB 9
 
     float hash(float n){ return fract(sin(n) * 43758.5453); }
     float vnoise(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
@@ -63,24 +63,56 @@
     float fbm(vec2 x){ float v = 0., a = .5; for (int i = 0; i < 4; i++) { v += a * vnoise(x); x = x * 2.03 + 17.; a *= .5; } return v; }
     float smin(float a, float b, float k){ float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
 
-    // Jede Blase kreist auf ihrer eigenen weichen Bahn (überlagerte Sinuskurven, nie Stillstand)
-    vec3 blobPos(int i, float t){
+    // Jeder Blob bekommt seinen eigenen Charakter: Größe, Form, Wabbeln, Weg und ob er sich teilt
+    void blob(int i, float t, out vec3 c, out float r, out vec3 sc, out float split, out vec2 dir, out float wob){
       float fi = float(i);
-      float s1 = .11 + hash(fi * 1.7) * .09, s2 = .07 + hash(fi * 3.3) * .06, s3 = .05 + hash(fi * 5.1) * .05;
-      float p1 = hash(fi * 7.9) * 6.283, p2 = hash(fi * 9.4) * 6.283, p3 = hash(fi * 2.6) * 6.283;
-      float sy = .13 + hash(fi * 6.2) * .08;                  // eine Runde (hoch und runter) dauert ca. 30–50 s
-      return vec3(
-        sin(t * s2 + p2) * 2.8 + sin(t * s3 * 1.7 + p1) * .7,
-        sin(t * sy + p1) * 6.2 + sin(t * s2 * 1.3 + p3) * .35,     // steigt aus dem Bild nach oben, sinkt wieder herab
-        7.5 + sin(t * s3 + p3) * .25);                         // Tiefe bewegt sich kaum
+      r = .45 + pow(hash(fi * 4.4), 1.5) * 1.25;               // viele mittlere, einige ganz große (0,45–1,7)
+      // eigene Grundform: mal breit, mal hoch, langsam pulsierend
+      float ax = .72 + hash(fi * 8.1) * .65, ay = .72 + hash(fi * 3.7) * .75;
+      float pulse = sin(t * (.16 + hash(fi * 2.2) * .22) + fi * 3.);
+      sc = vec3(ax + pulse * .14, ay - pulse * .14, 1.);
+      // Strecken und Abreißen: nur manche Blobs bestehen aus zwei Hälften, die sich auseinanderziehen
+      float hasSplit = step(.5, hash(fi * 9.9));
+      float sp = .5 + .5 * sin(t * (.08 + hash(fi * 5.5) * .08) + fi * 1.7);
+      split = hasSplit * smoothstep(.3, 1., sp) * r * 3.4;
+      float ang = 1.5708 + (hash(fi * 6.6) - .5) * 1.8;         // meist eher senkrecht gezogen
+      dir = vec2(cos(ang), sin(ang));
+      wob = .1 + hash(fi * 1.9) * .3;                            // wie stark er von sich aus wabbelt
+      // Weg: aus dem Lampenfuß (unter dem Bild) hoch bis unter den Deckel (oberer Bildrand), dort umkehren
+      float H = 7.5 / 1.65;
+      float topY = H - r * sc.y * 1.35 - split * .55 * abs(dir.y) - .45;   // Abstand zum Deckel inkl. Wabbeln und Kleben
+      float botY = -H - r * 2.6 - split * .7;
+      float w = sin(t * (.1 + hash(fi * 6.2) * .1) + hash(fi * 7.9) * 6.283);
+      float lo = -1. + hash(fi * 12.3) * 1.15;                   // wie lange er unten im Fuß wartet → wechselnde Anzahl im Bild
+      float s = smoothstep(lo, 1., w);
+      c.y = mix(botY, topY, s);                                  // weich: kehrt unter dem Deckel um und sinkt
+      float xr = max(.6, (res.x / res.y) * H - r * 1.1);
+      c.x = (hash(fi * 1.3) * 2. - 1.) * xr * .7 + sin(t * (.04 + hash(fi * 3.3) * .05) + fi * 2.) * xr * .25;
+      c.z = 7.5 + sin(t * .07 + fi) * .25;
     }
-    float blobRad(int i){ return .5 + hash(float(i) * 4.4) * .35; }
 
     float map(vec3 q, float t){
       float d = 1e5;
-      for (int i = 0; i < NB; i++) d = smin(d, length(q - blobPos(i, t)) - blobRad(i), 1.9);   // großes k = halten lange aneinander fest
-      // Tropfen-Oberfläche: leichtes, langsames Rauschen
-      d += (vnoise(q.xy * 1.8 + vec2(t * .12, q.z)) - .5) * .07;
+      for (int i = 0; i < NB; i++) {
+        vec3 c, sc; float r, split, wob; vec2 dir;
+        blob(i, t, c, r, sc, split, dir, wob);
+        vec3 lq = q - c;
+        if (length(lq) > r * 3.5 + split + 2.) { d = smin(d, length(lq) - r * 2.2 - split, 1.6); continue; }  // weit weg: grob schätzen (schneller)
+        float fi = float(i);
+        vec3 off = vec3(dir * split * .5, 0.);
+        float ms = min(sc.x, sc.y);
+        float ha = length((lq - off) / sc) * ms - r;
+        float hb = length((lq + off) / sc) * ms - r * .8;
+        float bd = smin(ha, hb, r * .95);                        // zwei Hälften ziehen einen Faden, bis er reißt
+        // eigenes Wabbeln, auch ohne Berührung
+        float wv = sin(lq.x * 1.6 / r + t * .55 + fi) * sin(lq.y * 1.3 / r - t * .42 + fi * 2.1)
+                 + .5 * sin(lq.x * 2.9 / r - t * .7 + fi * 4.) * sin(lq.y * 2.4 / r + t * .5);
+        bd += wv * wob * r * .35;
+        d = smin(d, bd, 1.6);                                    // Blobs kleben lange aneinander
+      }
+      // unsichtbarer Deckel am oberen Bildrand: Blobs drücken sich weich daran flach, statt hinauszugehen
+      float cap = q.y - (q.z / 1.65) * .97;
+      d = -smin(-d, -cap, .45);
       return d;
     }
     vec3 normal(vec3 q, float t){
