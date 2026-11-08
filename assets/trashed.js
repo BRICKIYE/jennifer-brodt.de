@@ -76,7 +76,7 @@
     const ctx = cv.getContext("2d");
     ctx.drawImage(im, 0, 0, N, N);
     const d = ctx.getImageData(0, 0, N, N), px = d.data;
-    const t = .12 + wear * .55, soft = .07;           // Schwelle steigt mit der Abnutzung
+    const t = .12 + wear * .55, soft = .035;          // Schwelle steigt mit der Abnutzung; schmale Kante = voller Kontrast
     for (let p = 0; p < px.length; p += 4) {
       const v = px[p] / 255;
       let k = (v - (t - soft)) / (2 * soft);
@@ -100,9 +100,12 @@
   }
 
   function mask(el, url, i) {
-    const x = Math.round(hash(i, 7, 3) * SIZE), y = Math.round(hash(i, 8, 3) * SIZE);
+    // Textur wächst mit der Schriftgröße mit, damit die Spuren auf dem Handy nicht gröber wirken
+    const fs = parseFloat(getComputedStyle(el).fontSize) || 40;
+    const size = Math.round(Math.max(240, fs * 9));
+    const x = Math.round(hash(i, 7, 3) * size), y = Math.round(hash(i, 8, 3) * size);
     el.style.webkitMaskImage = el.style.maskImage = `url(${url})`;
-    el.style.webkitMaskSize = el.style.maskSize = `${SIZE}px ${SIZE}px`;
+    el.style.webkitMaskSize = el.style.maskSize = `${size}px ${size}px`;
     el.style.webkitMaskPosition = el.style.maskPosition = `${-x}px ${-y}px`;
     el.style.maskMode = "luminance";
   }
