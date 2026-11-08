@@ -250,8 +250,7 @@
     const layer = i % 3, z = 6 + layer * 3, zf = z / 7.5, H = z / 1.65;
     const r0 = (.45 + Math.pow(rnd(), 1.5) * 1.0) * zf;
     return { z, zf, H, r0, r: r0, x: (rnd() * 2 - 1) * H * .9, y: (rnd() * 2 - 1) * H * 1.1, vx: 0, vy: 0,
-             T: .25 + rnd() * .6, heat: .7 + rnd() * .7, cool: .7 + rnd() * .7, sx: 1, sy: 1, split: 0, seed: rnd() * 100,
-             lane: (rnd() * 2 - 1) };                               // eigene bevorzugte Bahn über die Breite
+             T: .25 + rnd() * .6, heat: .7 + rnd() * .7, cool: .7 + rnd() * .7, sx: 1, sy: 1, split: 0, seed: rnd() * 100 };
   });
   function simulate(dt, time) {
     const asp = innerWidth / innerHeight;
@@ -266,9 +265,7 @@
       // Auftrieb aus Dichteunterschied, gebremst durch die zähe Flüssigkeit
       const g = 1.15 * b.zf;
       let ay = g * (b.T - .5) * 2 - b.vy * .85;
-      const xr0 = Math.max(.5, asp * H * .8);
-      const laneX = b.lane * xr0 * (b.T > .5 ? .7 : 1);              // warm: etwas mehr zur Mitte, kalt: eher nach außen
-      let ax = (laneX - b.x) * .05 - b.vx * .9;
+      let ax = (b.T > .5 ? -b.x * .045 : Math.sign(b.x || 1) * .05 * b.zf) - b.vx * .9;   // warm zur Mitte, kalt nach außen
       ax += Math.sin(time * .37 + b.seed) * .06 * b.zf;               // kleine Strömungen
       b.vx += ax * dt; b.vy += ay * dt;
       b.x += b.vx * dt; b.y += b.vy * dt;
