@@ -110,6 +110,11 @@
     .work li a:hover .arr { color: var(--ink); transform: translate(2px, -2px); }
     .work .soon .ttl, .work .soon .cat { color: var(--ink-3); }
 
+    /* Trashed Type: verrutschte Kopien beim Drüberfahren */
+    .dup-copy { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; opacity: 0; transform: translate(0, 0);
+      transition: opacity .2s ease, transform .55s cubic-bezier(.2,.8,.2,1); }
+    .work li a:hover .dup-copy { opacity: var(--o); transform: translate(calc(var(--k) * 7px), calc(var(--k) * 2px)); }
+
     /* Notizen-Teaser */
     .notes { padding-inline: var(--margin); padding-top: var(--s6); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); }
     .note { display: flex; flex-direction: column; gap: var(--s3); padding-top: var(--s4); border-top: 1px solid var(--ink); }
@@ -165,7 +170,7 @@
 
   <main>
     <div class="intro grid">
-      <h1>Ich schneide Bilder auseinander und setze sie <span class="accent">neu zusammen</span>, auf Papier, im Layout und am Bildschirm.</h1>
+      <h1 class="trash" data-wear="0.35">Ich schneide Bilder auseinander und setze sie <span class="accent">neu zusammen</span>, auf Papier, im Layout und am Bildschirm.</h1>
       <div class="meta label">
         <div><span class="faint">Fokus</span><span>Poster, Collage</span></div>
         <div><span class="faint">Außerdem</span><span>UX/UI, Foto, Video</span></div>
@@ -188,18 +193,18 @@
     </div>
 
     <section id="arbeiten">
-      <div class="sec-head grid"><h2>Ausgewählte Arbeiten</h2><span class="label faint">2021 — heute</span></div>
+      <div class="sec-head grid"><h2 class="trash" data-wear="0.15">Ausgewählte Arbeiten</h2><span class="label faint">2021 — heute</span></div>
       <ul class="work">
-        <li><a href="#"><span class="yr label faint">2024</span><span class="ttl">Fading Horizons</span><span class="cat">Collage-Serie, Print</span><span class="arr">↗</span></a></li>
-        <li><a href="#"><span class="yr label faint">2024</span><span class="ttl">eduarto</span><span class="cat">UX/UI, Lern-App</span><span class="arr">↗</span></a></li>
-        <li><a href="#"><span class="yr label faint">2022</span><span class="ttl">Texturiert: TikTok Algorithmus</span><span class="cat">Infografik, Poster</span><span class="arr">↗</span></a></li>
-        <li><a href="#"><span class="yr label faint">2021</span><span class="ttl">Telephone Evolution</span><span class="cat">Illustration</span><span class="arr">↗</span></a></li>
-        <li class="soon"><a href="#"><span class="yr label faint">—</span><span class="ttl">Foto, Video, Social</span><span class="cat">Bald</span><span class="arr">↗</span></a></li>
+        <li><a href="#"><span class="yr label faint">2024</span><span class="ttl trash-dup">Fading Horizons</span><span class="cat">Collage-Serie, Print</span><span class="arr">↗</span></a></li>
+        <li><a href="#"><span class="yr label faint">2024</span><span class="ttl trash-dup">eduarto</span><span class="cat">UX/UI, Lern-App</span><span class="arr">↗</span></a></li>
+        <li><a href="#"><span class="yr label faint">2022</span><span class="ttl trash-dup">Texturiert: TikTok Algorithmus</span><span class="cat">Infografik, Poster</span><span class="arr">↗</span></a></li>
+        <li><a href="#"><span class="yr label faint">2021</span><span class="ttl trash-dup">Telephone Evolution</span><span class="cat">Illustration</span><span class="arr">↗</span></a></li>
+        <li class="soon"><a href="#"><span class="yr label faint">—</span><span class="ttl trash-dup">Foto, Video, Social</span><span class="cat">Bald</span><span class="arr">↗</span></a></li>
       </ul>
     </section>
 
     <section id="notizen">
-      <div class="sec-head grid"><h2>Notizen</h2><span class="label faint">Was ich lerne, während ich es lerne</span></div>
+      <div class="sec-head grid"><h2 class="trash" data-wear="0.15">Notizen</h2><span class="label faint">Was ich lerne, während ich es lerne</span></div>
       <div class="notes">
         <a class="note" href="#"><span class="label faint">08.11.2026 · GitHub</span><h3>Git und GitHub, als Designerin erklärt</h3><p>Ich wusste nicht mal, was ein Commit ist. Eine Woche später läuft meine Portfolio-Seite über GitHub.</p></a>
         <div class="note empty"><span class="label faint">Bald</span><h3>Wie aus einer Idee ein Poster wird</h3><p>Mein Collage-Prozess, vom Magazin bis zum Druck.</p></div>
@@ -209,13 +214,14 @@
 
     <section id="kontakt" class="contact">
       <div class="grid">
-        <p class="big">Lust auf ein Projekt? Schreib mir an <a href="mailto:hallo@jennifer-brodt.de">hallo@jennifer-brodt.de</a></p>
+        <p class="big trash" data-wear="0.4">Lust auf ein Projekt? Schreib mir an <a href="mailto:hallo@jennifer-brodt.de">hallo@jennifer-brodt.de</a></p>
         <div class="links"><a href="#">Instagram</a><a href="#">LinkedIn</a><a href="#">Behance</a></div>
       </div>
     </section>
   </main>
 
   <footer><div class="grid"><span class="label faint">© 2026 Jennifer Brodt</span><a class="label faint" href="#">Impressum</a></div></footer>
+  <script src="assets/trashed.js"></script>
 
   <script>
   /* ═══════════ Motion-Smear: Mausbewegung verwischt das Poster ═══════════
