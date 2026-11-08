@@ -53,8 +53,7 @@
     precision highp float;
     in vec2 uv; out vec4 o;
     uniform vec2 res; uniform float time;
-    uniform vec3 trail[6];                                     // Kette, die der Maus folgt
-    #define NB 5
+    #define NB 6
 
     float hash(float n){ return fract(sin(n) * 43758.5453); }
     float vnoise(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
@@ -69,9 +68,10 @@
       float fi = float(i);
       float s1 = .11 + hash(fi * 1.7) * .09, s2 = .07 + hash(fi * 3.3) * .06, s3 = .05 + hash(fi * 5.1) * .05;
       float p1 = hash(fi * 7.9) * 6.283, p2 = hash(fi * 9.4) * 6.283, p3 = hash(fi * 2.6) * 6.283;
+      float sy = .13 + hash(fi * 6.2) * .08;                  // eine Runde (hoch und runter) dauert ca. 30–50 s
       return vec3(
         sin(t * s2 + p2) * 2.8 + sin(t * s3 * 1.7 + p1) * .7,
-        sin(t * s1 + p1) * 2.4 + sin(t * s2 * 2.3 + p3) * .6,
+        sin(t * sy + p1) * 6.2 + sin(t * s2 * 1.3 + p3) * .35,     // steigt aus dem Bild nach oben, sinkt wieder herab
         7.5 + sin(t * s3 + p3) * .25);                         // Tiefe bewegt sich kaum
     }
     float blobRad(int i){ return .5 + hash(float(i) * 4.4) * .35; }
@@ -79,8 +79,6 @@
     float map(vec3 q, float t){
       float d = 1e5;
       for (int i = 0; i < NB; i++) d = smin(d, length(q - blobPos(i, t)) - blobRad(i), 1.9);   // großes k = halten lange aneinander fest
-      // Maus-Tropfen: kleiner werdende Kugeln entlang der Spur → dehnbar
-      for (int i = 0; i < 6; i++) d = smin(d, length(q - trail[i]) - (.62 - float(i) * .075), 1.2);
       // Tropfen-Oberfläche: leichtes, langsames Rauschen
       d += (vnoise(q.xy * 1.8 + vec2(t * .12, q.z)) - .5) * .07;
       return d;
@@ -214,10 +212,7 @@
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
-  const mouse = { tx: .5, ty: .5, active: false };
-  const trail = Array.from({ length: 6 }, () => [0, -9, 5.2]);
-  addEventListener("pointermove", e => { mouse.tx = e.clientX / innerWidth; mouse.ty = 1 - e.clientY / innerHeight; mouse.active = !e.target.closest(".panel"); });
-  addEventListener("pointerleave", () => { mouse.active = false; });
+  // Maus: Rolle wird später festgelegt
   const paintEl = document.getElementById("paint"), dotEl = document.getElementById("dot"), gooEl = document.getElementById("goo"), speedEl = document.getElementById("speed");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let simTime = 40, last = performance.now(), speed = 1;
@@ -227,17 +222,9 @@
     speed += ((+speedEl.value) - speed) * .05;               // Tempo-Änderungen weich übernehmen
     simTime += dt * speed * (reduce ? .2 : 1);
 
-    // Maus-Tropfen: jede Kugel folgt der vorherigen mit Verzögerung → dehnt sich beim Bewegen
-    const asp = innerWidth / innerHeight, depth = 5.2;
-    const target3 = mouse.active ? [(mouse.tx * 2 - 1) * asp * depth / 1.65, (mouse.ty * 2 - 1) * depth / 1.65, depth] : [0, -9, depth];
-    for (let i = 0; i < 6; i++) {
-      const lead = i === 0 ? target3 : trail[i - 1], k = i === 0 ? .12 : .32;
-      for (let a = 0; a < 3; a++) trail[i][a] += (lead[a] - trail[i][a]) * k;
-    }
     pass(P.scene, T.scene, null, p => {
       gl.uniform2f(U(p, "res"), T.scene.w, T.scene.h);
       gl.uniform1f(U(p, "time"), simTime);
-      gl.uniform3fv(U(p, "trail"), trail.flat());
     });
     pass(P.halftone, null, T.scene, p => {
       const dpr = canvas.width / innerWidth;
