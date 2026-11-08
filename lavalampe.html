@@ -53,6 +53,8 @@
     precision highp float;
     in vec2 uv; out vec4 o;
     uniform vec2 res; uniform float time;
+    uniform vec4 B[9];                                         // Position (x, y, z) und Radius jedes Blobs aus der Physik-Simulation
+    uniform vec4 S[9];                                         // Streckung x/y, Abriss-Länge (mit Richtung), Temperatur
     #define NB 9
 
     float hash(float n){ return fract(sin(n) * 43758.5453); }
@@ -63,50 +65,28 @@
     float fbm(vec2 x){ float v = 0., a = .5; for (int i = 0; i < 4; i++) { v += a * vnoise(x); x = x * 2.03 + 17.; a *= .5; } return v; }
     float smin(float a, float b, float k){ float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
 
-    // Jeder Blob bekommt seinen eigenen Charakter: Größe, Form, Wabbeln, Weg und ob er sich teilt
-    void blob(int i, float t, out vec3 c, out float r, out vec3 sc, out float split, out vec2 dir, out float wob){
+    // Form und Lage kommen aus der Physik-Simulation (JavaScript, siehe unten)
+    void blob(int i, out vec3 c, out float r, out vec3 sc, out float split, out vec2 dir, out float wob){
       float fi = float(i);
-      // 3 feste Tiefenebenen: Blobs auf verschiedenen Ebenen ziehen aneinander vorbei, ohne zu verschmelzen
-      float layer = mod(fi, 3.);
-      float z = 6. + layer * 3.;
-      float zf = z / 7.5;                                        // hinten größer gerechnet, damit sie nicht winzig wirken
-      r = (.45 + pow(hash(fi * 4.4), 1.5) * 1.0) * zf;          // viele mittlere, einige ganz große
-      // eigene Grundform: mal breit, mal hoch, langsam pulsierend
-      float ax = .72 + hash(fi * 8.1) * .65, ay = .72 + hash(fi * 3.7) * .75;
-      float pulse = sin(t * (.16 + hash(fi * 2.2) * .22) + fi * 3.);
-      sc = vec3(ax + pulse * .14, ay - pulse * .14, 1.);
-      // Strecken und Abreißen: nur manche Blobs bestehen aus zwei Hälften, die sich auseinanderziehen
-      float hasSplit = step(.5, hash(fi * 9.9));
-      float sp = .5 + .5 * sin(t * (.08 + hash(fi * 5.5) * .08) + fi * 1.7);
-      split = hasSplit * smoothstep(.3, 1., sp) * r * 3.4;
-      float ang = 1.5708 + (hash(fi * 6.6) - .5) * 1.8;         // meist eher senkrecht gezogen
-      dir = vec2(cos(ang), sin(ang));
-      wob = .1 + hash(fi * 1.9) * .3;                            // wie stark er von sich aus wabbelt
-      // Weg: aus dem Lampenfuß (unter dem Bild) hoch bis unter den Deckel (oberer Bildrand), dort umkehren
-      float H = z / 1.65;
-      float topY = H - r * sc.y * 1.35 - split * .55 * abs(dir.y) - .45;   // Abstand zum Deckel inkl. Wabbeln und Kleben
-      float botY = -H - r * 2.6 - split * .7;
-      float w = sin(t * (.1 + hash(fi * 6.2) * .1) + hash(fi * 7.9) * 6.283);
-      float lo = -1. + hash(fi * 12.3) * 1.15;                   // wie lange er unten im Fuß wartet → wechselnde Anzahl im Bild
-      float s = smoothstep(lo, 1., w);
-      c.y = mix(botY, topY, s);                                  // weich: kehrt unter dem Deckel um und sinkt
-      float xr = max(.6, (res.x / res.y) * H - r * 1.1);
-      c.x = (hash(fi * 1.3) * 2. - 1.) * xr * .7 + sin(t * (.04 + hash(fi * 3.3) * .05) + fi * 2.) * xr * .25;
-      c.z = z + sin(t * .07 + fi) * .2;
+      c = B[i].xyz; r = B[i].w;
+      sc = vec3(S[i].x, S[i].y, 1.);
+      split = abs(S[i].z);
+      dir = vec2(0., S[i].z >= 0. ? -1. : 1.);                   // steigend: Schweif unten · sinkend: Tropfen oben
+      wob = .1 + hash(fi * 1.9) * .3;
     }
 
     float map(vec3 q, float t){
       float d = 1e5;
       for (int i = 0; i < NB; i++) {
         vec3 c, sc; float r, split, wob; vec2 dir;
-        blob(i, t, c, r, sc, split, dir, wob);
+        blob(i, c, r, sc, split, dir, wob);
         vec3 lq = q - c;
         if (length(lq) > r * 3.5 + split + 2.) { d = min(d, length(lq) - r * 2.2 - split); continue; }       // weit weg: grob schätzen (schneller)
         float fi = float(i);
         vec3 off = vec3(dir * split * .5, 0.);
         float ms = min(sc.x, sc.y);
         float ha = length((lq - off) / sc) * ms - r;
-        float hb = length((lq + off) / sc) * ms - r * .8;
+        float hb = length((lq + off) / sc) * ms - r * .62;
         float bd = smin(ha, hb, r * .95);                        // zwei Hälften ziehen einen Faden, bis er reißt
         // eigenes Wabbeln, auch ohne Berührung
         float wv = sin(lq.x * 1.6 / r + t * .55 + fi) * sin(lq.y * 1.3 / r - t * .42 + fi * 2.1)
@@ -153,8 +133,12 @@
         float diff = max(dot(n, -L), 0.);
         float rim = pow(1. - max(dot(n, -rd), 0.), 2.4);
         float swirl = fbm(q.xy * 2.4 + q.z * 1.3 + t * .05);
-        vec3 wax = mix(vec3(.8, 0., .56), vec3(1., .03, .58), smoothstep(2.5, -1.5, q.y));
-        wax = mix(wax, vec3(1., .56, .12), smoothstep(-.5, -3., q.y) * .65 + pow(diff, 3.) * .3);
+        // Temperatur an dieser Stelle: gewichtetes Mittel der nahen Blobs
+        float tw = 0., ts = 0.;
+        for (int i = 0; i < NB; i++) { float w = exp(-max(length(q - B[i].xyz) - B[i].w, 0.) * 2.5); tw += w; ts += w * S[i].w; }
+        float temp = ts / max(tw, 1e-4);
+        vec3 wax = mix(vec3(.62, 0., .58), vec3(1., .03, .58), smoothstep(.15, .55, temp));   // kühl: Violett → Pink
+        wax = mix(wax, vec3(1., .56, .12), smoothstep(.55, .95, temp) * .8 + pow(diff, 3.) * .25);  // heiß: Orange/Gelb
         wax *= .85 + .3 * swirl;
         col = wax * (1.05 + .45 * diff) + wax * .35 + vec3(1., .86, .3) * pow(diff, 4.) * .35;   // Wachs leuchtet → große Rasterpunkte
         col = mix(col, liquid, smoothstep(.75, 1., rim) * .5);         // weicher Rand
@@ -254,14 +238,79 @@
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let simTime = 40, last = performance.now(), speed = 1;
 
+  /* ═══════════ Physik der Lavalampe ═══════════
+     Jeder Blob hat eine Temperatur. Unten (im Lampenfuß) heizt die Lampe ihn auf,
+     überall gibt er Wärme an die Flüssigkeit ab, oben am Deckel besonders schnell.
+     Warm = weniger dicht als die Flüssigkeit → Auftrieb → steigt.
+     Kalt = dichter → sinkt. Zähe Flüssigkeit bremst (Viskosität).
+     Konvektion: warme Blobs steigen eher in der Mitte über der Lampe, kalte sinken eher am Rand.
+     Jeder Blob ist minimal anders (Größe, Heiz- und Kühlrate) → kein Ablauf wiederholt sich. */
+  const NB = 9, rnd = (() => { let s = Math.floor(Math.random() * 1e9); return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+  const blobs = Array.from({ length: NB }, (_, i) => {
+    const layer = i % 3, z = 6 + layer * 3, zf = z / 7.5, H = z / 1.65;
+    const r0 = (.45 + Math.pow(rnd(), 1.5) * 1.0) * zf;
+    return { z, zf, H, r0, r: r0, x: (rnd() * 2 - 1) * H * .9, y: (rnd() * 2 - 1) * H * 1.1, vx: 0, vy: 0,
+             T: .25 + rnd() * .6, heat: .7 + rnd() * .7, cool: .7 + rnd() * .7, sx: 1, sy: 1, split: 0, seed: rnd() * 100,
+             lane: (rnd() * 2 - 1) };                               // eigene bevorzugte Bahn über die Breite
+  });
+  function simulate(dt, time) {
+    const asp = innerWidth / innerHeight;
+    for (const b of blobs) {
+      const H = b.H, h = (b.y + H) / (2 * H);                         // 0 = unten, 1 = oben
+      const size = Math.max(.6, b.r0 / b.zf);                         // große Blobs heizen und kühlen träger
+      // Wärme: unten Lampe, überall Abkühlung, oben am Deckel stärker
+      if (b.y < -H * .82) b.T += .32 * b.heat / size * (1.05 - b.T) * dt;
+      const coolTop = 1 + 3.5 * Math.max(0, Math.min(1, (h - .55) / .45));
+      b.T -= .045 * b.cool * coolTop / size * (b.T - .12) * dt;
+      b.T = Math.max(0, Math.min(1, b.T));
+      // Auftrieb aus Dichteunterschied, gebremst durch die zähe Flüssigkeit
+      const g = 1.15 * b.zf;
+      let ay = g * (b.T - .5) * 2 - b.vy * .85;
+      const xr0 = Math.max(.5, asp * H * .8);
+      const laneX = b.lane * xr0 * (b.T > .5 ? .7 : 1);              // warm: etwas mehr zur Mitte, kalt: eher nach außen
+      let ax = (laneX - b.x) * .05 - b.vx * .9;
+      ax += Math.sin(time * .37 + b.seed) * .06 * b.zf;               // kleine Strömungen
+      b.vx += ax * dt; b.vy += ay * dt;
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      // Form: in Bewegungsrichtung gestreckt, warm leicht größer (Wärmeausdehnung)
+      const sp = Math.abs(b.vy) / b.zf;
+      const sy = 1 + Math.min(.5, sp * .38), sx = 1 / Math.sqrt(sy);
+      b.sy += (sy - b.sy) * Math.min(1, dt * 2); b.sx += (sx - b.sx) * Math.min(1, dt * 2);
+      b.r = b.r0 * (.9 + .2 * b.T);
+      // Fahnen: schnell steigende, heiße Blobs ziehen einen Schweif, der abreißt; sinkende tropfen
+      const vs = b.vy / b.zf;
+      const target = vs > 0 ? Math.max(0, Math.min(1, (vs - .35) / .6)) * b.r * 2.4 : -Math.max(0, Math.min(1, (-vs - .45) / .6)) * b.r * 1.1;
+      b.split += (target - b.split) * Math.min(1, dt * .6);
+      // Grenzen: oben der Deckel (oberer Bildrand), unten der Lampenfuß (unter dem Bild), seitlich das Glas
+      const topY = H - b.r * b.sy * 1.25 - .35;
+      if (b.y > topY) { b.y = topY; b.vy = Math.min(b.vy, 0) * .3; }
+      const botY = -H - b.r * 1.8;
+      if (b.y < botY) { b.y = botY; b.vy = Math.max(b.vy, 0); }
+      const xr = Math.max(.5, asp * H - b.r * 1.2);
+      if (Math.abs(b.x) > xr) { b.x = Math.sign(b.x) * xr; b.vx *= -.3; }
+    }
+  }
+  const Bdata = new Float32Array(NB * 4), Sdata = new Float32Array(NB * 4);
+  function packBlobs() {
+    blobs.forEach((b, i) => {
+      Bdata.set([b.x, b.y, b.z, b.r], i * 4);
+      Sdata.set([b.sx, b.sy, b.split, b.T], i * 4);
+    });
+  }
+  for (let i = 0; i < 600; i++) simulate(1 / 30, i / 30);           // vorlaufen lassen, damit es nicht „kalt“ startet
+
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     speed += ((+speedEl.value) - speed) * .05;               // Tempo-Änderungen weich übernehmen
-    simTime += dt * speed * (reduce ? .2 : 1);
+    const sdt = dt * speed * (reduce ? .2 : 1);
+    simTime += sdt;
+    for (let k = 0; k < 2; k++) simulate(sdt / 2, simTime);
+    packBlobs();
 
     pass(P.scene, T.scene, null, p => {
       gl.uniform2f(U(p, "res"), T.scene.w, T.scene.h);
       gl.uniform1f(U(p, "time"), simTime);
+      gl.uniform4fv(U(p, "B"), Bdata); gl.uniform4fv(U(p, "S"), Sdata);
     });
     pass(P.halftone, null, T.scene, p => {
       const dpr = canvas.width / innerWidth;
