@@ -1,3 +1,5 @@
+---
+---
 <!doctype html>
 <html lang="de">
 <head>
@@ -159,6 +161,19 @@
     .peek img { width: 100%; height: 100%; object-fit: cover; }
     .peek .ph { width: 100%; height: 100%; display: grid; place-items: center; background: var(--pink); color: var(--white); font-size: 13px; }
 
+    /* ─────────── NOTIZEN ─────────── */
+    .notes { background: var(--paper); border-top: 1px solid var(--line); }
+    .notes .big { font-size: clamp(60px, 11vw, 170px); color: var(--blue); }
+    .notes .big .script { color: var(--pink); font-size: .32em; display: block; transform: rotate(-4deg); margin: -.05em 0 0 .3em; }
+    .notes-intro { display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px; align-items: end; margin: 8px 0 40px; }
+    .notes-intro p { font-size: clamp(17px, 1.5vw, 20px); color: #1a1446; max-width: 42ch; }
+    .row.note { text-decoration: none; color: var(--blue); }
+    .row.note h3 { font-size: clamp(28px, 4vw, 54px); }
+    .row.note .role { max-width: 34ch; }
+    .all-notes { display: inline-block; margin-top: 36px; font-size: 13px; color: var(--blue); text-decoration: none; border: 1.5px solid var(--blue); border-radius: 999px; padding: 10px 20px; transition: background .2s, color .2s; }
+    .all-notes:hover { background: var(--blue); color: var(--white); }
+    @media (max-width: 820px) { .notes-intro { grid-template-columns: 1fr; gap: 16px; } }
+
     /* ─────────── ÜBER MICH ─────────── */
     .about { background: var(--paper); display: grid; grid-template-columns: 1fr 1.2fr; gap: clamp(32px, 7vw, 110px); align-items: center; }
     .about-img { position: relative; isolation: isolate; }
@@ -222,8 +237,8 @@
     <nav class="pill pixel" aria-label="Hauptnavigation">
       <a href="#posters">Posters</a>
       <a class="opt" href="#arbeiten">Arbeiten</a>
-      <a class="opt" href="#ueber-mich">Über mich</a>
-      <a href="#kontakt">Kontakt</a>
+      <a href="notizen/">Notizen</a>
+      <a class="opt" href="#kontakt">Kontakt</a>
     </nav>
   </header>
 
@@ -271,13 +286,29 @@
       <div id="rows"></div>
     </section>
 
+    <!-- NOTIZEN: die neuesten Einträge aus dem Blog (werden von GitHub automatisch eingesetzt) -->
+    <section class="notes" id="notizen">
+      <div class="label pixel"><span>03 / Learn, build, repeat</span><span class="muted">Notizen</span></div>
+      <div class="notes-intro">
+        <h2 class="big display">Notizen<span class="script">learn, build, repeat</span></h2>
+        <p>Hier halte ich fest, was ich lerne und ausprobiere: über Design, Code, KI und alles dazwischen. Nicht alles ist fertig oder perfekt, und genau darum geht es.</p>
+      </div>
+      {% for post in site.posts limit: 3 %}
+      <a class="row note" href="{{ post.url | relative_url }}">
+        <div class="left"><span class="year pixel">{{ post.date | date: "%d.%m.%y" }}</span><h3>{{ post.title }}</h3></div>
+        <div class="right"><div class="cat pixel">{{ post.tags | first }}</div><div class="role">{{ post.description | truncate: 70 }}</div></div>
+      </a>
+      {% endfor %}
+      <a class="all-notes pixel" href="notizen/">Alle Notizen ansehen →</a>
+    </section>
+
     <section id="ueber-mich" class="about">
       <div class="about-img">
         <div class="torn" id="torn"></div>
         <img src="bilder/portrait-sw.jpg" alt="Portrait von Jennifer Brodt" loading="lazy">
       </div>
       <div>
-        <div class="label pixel" style="border:0;padding:0;margin-bottom:22px"><span>03 / Über mich</span></div>
+        <div class="label pixel" style="border:0;padding:0;margin-bottom:22px"><span>04 / Über mich</span></div>
         <h2 class="display">Hi, ich bin<span class="script">Jennifer</span></h2>
         <p>Multimedia Designerin aus Deutschland. Ich liebe es, Dinge auseinanderzuschneiden und neu zusammenzusetzen, ob auf Papier, im Layout oder in einer App. Meine Arbeiten bewegen sich zwischen Poster, Collage, UX/UI, Foto und Video.</p>
         <p class="note pixel">✎ Platzhaltertext: ersetze ihn durch deine eigenen Worte</p>
@@ -288,7 +319,7 @@
     </section>
 
     <section id="kontakt" class="contact">
-      <div class="kicker pixel">04 / Collaborate · Inquire</div>
+      <div class="kicker pixel">05 / Collaborate · Inquire</div>
       <h2 class="display">Let's make <span class="serif">something</span><br>bold.</h2>
       <a class="mail" href="mailto:hallo@jennifer-brodt.de">hallo@jennifer-brodt.de</a>
       <div class="socials pixel"><a href="#">Instagram</a><a href="#">TikTok</a><a href="#">LinkedIn</a><a href="#">Behance</a></div>

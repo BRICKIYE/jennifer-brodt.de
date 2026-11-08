@@ -1,0 +1,8 @@
+<header class="topbar">
+  <a class="pill pixel" href="{{ '/' | relative_url }}" style="font-variation-settings:'wght' 700">Jennifer Brodt</a>
+  <nav class="pill pixel" aria-label="Hauptnavigation">
+    <a href="{{ '/#posters' | relative_url }}">Arbeiten</a>
+    <a href="{{ '/notizen/' | relative_url }}" {% if page.url contains '/notizen/' %}aria-current="page"{% endif %}>Notizen</a>
+    <a href="{{ '/#kontakt' | relative_url }}">Kontakt</a>
+  </nav>
+</header>

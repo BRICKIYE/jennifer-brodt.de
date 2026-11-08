@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de">
+<head>
+  {% include head.html %}
+</head>
+<body>
+  {% include topbar.html %}
+
+  {% assign words = content | number_of_words %}
+  {% assign minutes = words | divided_by: 200 | plus: 1 %}
+
+  <main>
+    <header class="post-head">
+      <div class="meta pixel">
+        <span>Notiz</span>
+        <span>{{ page.date | date: "%d.%m.%Y" }}</span>
+        <span>{{ minutes }} Min. Lesezeit</span>
+      </div>
+      <h1 class="display">{{ page.title }}</h1>
+      {% if page.description %}<p class="lead serif">{{ page.description }}</p>{% endif %}
+      {% if page.tags.size > 0 %}
+      <div class="tags pixel">{% for tag in page.tags %}<span>{{ tag }}</span>{% endfor %}</div>
+      {% endif %}
+    </header>
+
+    <article class="post-body">
+      {{ content }}
+    </article>
+
+    <nav class="post-nav pixel" aria-label="Weitere Notizen">
+      {% if page.previous %}
+      <a href="{{ page.previous.url | relative_url }}"><small>← Ältere Notiz</small>{{ page.previous.title }}</a>
+      {% endif %}
+      {% if page.next %}
+      <a class="next" href="{{ page.next.url | relative_url }}"><small>Neuere Notiz →</small>{{ page.next.title }}</a>
+      {% else %}
+      <a class="next" href="{{ '/notizen/' | relative_url }}"><small>Alle Notizen →</small>Learn, build, repeat</a>
+      {% endif %}
+    </nav>
+  </main>
+
+  <footer class="pixel">
+    <span>© {{ site.time | date: "%Y" }} Jennifer Brodt</span>
+    <a href="{{ '/notizen/' | relative_url }}">Alle Notizen</a>
+  </footer>
+</body>
+</html>

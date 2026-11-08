@@ -1,0 +1,40 @@
+---
+title: Notizen
+description: Learn, build, repeat. Hier halte ich fest, was ich lerne, ausprobiere und herausfinde, auch unfertig.
+---
+<!doctype html>
+<html lang="de">
+<head>
+  {% include head.html %}
+</head>
+<body>
+  {% include topbar.html %}
+  <main>
+    <header class="notes-head">
+      <h1 class="display">Notizen<span class="script">learn, build, repeat</span></h1>
+      <p>Hier halte ich fest, was ich lerne, ausprobiere und herausfinde: über Design, Code, KI und alles dazwischen. Nicht alles ist fertig oder perfekt, und genau darum geht es.</p>
+    </header>
+
+    <section class="notes-list">
+      {% assign by_year = site.posts | group_by_exp: "post", "post.date | date: '%Y'" %}
+      {% for year in by_year %}
+        <div class="year pixel">{{ year.name }}</div>
+        {% for post in year.items %}
+        <a class="note-row" href="{{ post.url | relative_url }}">
+          <span class="date pixel">{{ post.date | date: "%d.%m." }}</span>
+          <div>
+            <h2>{{ post.title }}</h2>
+            {% if post.description %}<p>{{ post.description }}</p>{% endif %}
+          </div>
+          <div class="tags pixel">{% for tag in post.tags limit: 3 %}<span>{{ tag }}</span>{% endfor %}</div>
+        </a>
+        {% endfor %}
+      {% endfor %}
+    </section>
+  </main>
+  <footer class="pixel">
+    <span>© {{ site.time | date: "%Y" }} Jennifer Brodt</span>
+    <a href="{{ '/' | relative_url }}">Zur Startseite</a>
+  </footer>
+</body>
+</html>

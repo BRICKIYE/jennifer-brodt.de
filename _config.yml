@@ -1,0 +1,31 @@
+# Einstellungen für GitHub Pages (Jekyll)
+title: Jennifer Brodt
+description: Multimedia Designerin aus Deutschland. Poster, Collage, UX/UI, Foto, Video und Notizen über alles, was ich lerne.
+lang: de
+timezone: Europe/Berlin
+
+# Adresse der Seite. Solange sie unter brickiye.github.io/jennifer-brodt.de läuft, bleibt baseurl so.
+# Sobald die eigene Domain jennifer-brodt.de verbunden ist: baseurl auf "" setzen.
+url: https://brickiye.github.io
+baseurl: /jennifer-brodt.de
+
+# So sehen die Adressen der Notizen aus: /notizen/titel-der-notiz/
+permalink: /notizen/:title/
+
+markdown: kramdown
+kramdown:
+  input: GFM
+  syntax_highlighter_opts:
+    disable: true
+
+# Jede Notiz bekommt automatisch das Notiz-Layout
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: post
+
+exclude:
+  - README.md
+  - .claude
