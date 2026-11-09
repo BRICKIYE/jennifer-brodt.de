@@ -204,10 +204,10 @@
       dotCol /= max(wsum, 1e-4);
       float aa = fwidth(minDist);
       float shape = 1. - smoothstep(-aa, aa, minDist);
-      vec3 paper = vec3(.07, .76, .74);                         // Türkis zwischen den Punkten
+      vec3 paper = vec3(.0, .26, .28);                          // dunkles Türkis zwischen den Punkten
       // Bubbles pink, Flüssigkeit als etwas dunkleres Türkis (hell = Bubble, dunkel = Flüssigkeit)
       float lum = dot(vec3(.2126, .7152, .0722), dotCol);
-      vec3 liquidDot = vec3(.02, .55, .57);
+      vec3 liquidDot = vec3(.03, .42, .44);
       vec3 pink = vec3(1., .1, .62), pinkLight = vec3(1., .58, .84);
       vec3 ink = mix(liquidDot, pink, smoothstep(.14, .32, lum));
       ink = mix(ink, pinkLight, smoothstep(.62, .9, lum));        // Glanzlichter heller pink
