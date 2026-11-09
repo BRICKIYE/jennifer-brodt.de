@@ -174,7 +174,7 @@
   const HALFTONE = `#version 300 es
     precision highp float;
     in vec2 uv; out vec4 o;
-    uniform sampler2D tex; uniform vec2 resolution; uniform float pixelSize, gooeyness, enabled;
+    uniform sampler2D tex, gbuf; uniform vec2 resolution; uniform float pixelSize, gooeyness, enabled;
     float smin(float a, float b, float k){
       if (k <= .001) return min(a, b);
       float h = max(k - abs(a - b), 0.) / k;
@@ -192,25 +192,30 @@
         vec2 cell = base + vec2(dx, dy);
         if (mod(cell.x + cell.y, 2.) > .5) continue;           // Schachbrett-Raster
         vec2 center = (cell + .5) * pixelSize;
-        vec3 c = texture(tex, center / resolution).rgb;
+        vec2 cuv = center / resolution;
+        vec3 c = texture(tex, cuv).rgb;
+        vec4 g = texture(gbuf, cuv);
+        float isBlob = step(g.a, .985);                         // Szene sagt direkt: Ist hier eine Bubble?
         float luma = dot(vec3(.2126, .7152, .0722), c);
-        // helle Stellen (das leuchtende Wachs) bekommen große Punkte, die Flüssigkeit kleine
-        float radius = pow(luma, .8) * pixelSize * .95 + pixelSize * .06;
+        // Bubbles: immer große, deckende Punkte · Flüssigkeit: kleine Punkte
+        float rl = mix(luma, max(luma, .72), isBlob);
+        float radius = pow(rl, .8) * pixelSize * .95 + pixelSize * .06;
         float sd = length(px - center) - radius;
         minDist = smin(minDist, sd, k);
-        float w = exp(-max(sd, 0.) / pixelSize * 3.);           // Farbe der nahen Punkte mischen
-        dotCol += c * w; wsum += w;
+        // Farbe wie am Anfang (aus der Szene: Pink bis Orange), aber nach Ebene getrennt:
+        // vorne heller, hinten deutlich dunkler, immer deckend
+        float depth = smoothstep(.3, .62, g.a);
+        vec3 bc = c / max(max(c.r, max(c.g, c.b)), .001);        // reine Farbe, unabhängig davon, wie hell die Stelle beleuchtet ist
+        bc = mix(bc, c * 1.25 + .04, .45);                        // etwas Licht und Glanz behalten
+        bc *= mix(1.12, .42, depth);
+        vec3 cc = mix(c * 1.25 + .04, bc, isBlob);
+        float w = exp(-max(sd, 0.) / pixelSize * 3.);
+        dotCol += cc * w; wsum += w;
       }
-      dotCol /= max(wsum, 1e-4);
+      vec3 ink = dotCol / max(wsum, 1e-4);
       float aa = fwidth(minDist);
       float shape = 1. - smoothstep(-aa, aa, minDist);
-      vec3 paper = vec3(.0, .26, .28);                          // dunkles Türkis zwischen den Punkten
-      // Bubbles pink, Flüssigkeit als etwas dunkleres Türkis (hell = Bubble, dunkel = Flüssigkeit)
-      float lum = dot(vec3(.2126, .7152, .0722), dotCol);
-      vec3 liquidDot = vec3(.03, .42, .44);
-      vec3 pink = vec3(1., .1, .62), pinkLight = vec3(1., .58, .84);
-      vec3 ink = mix(liquidDot, pink, smoothstep(.14, .32, lum));
-      ink = mix(ink, pinkLight, smoothstep(.62, .9, lum));        // Glanzlichter heller pink
+      vec3 paper = vec3(.09, .02, .2);                          // dunkles Violett zwischen den Punkten
       o = vec4(mix(paper, ink, shape), 1.);
     }`;
 
