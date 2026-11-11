@@ -53,15 +53,16 @@ permalink: /basis.html
     section { padding: var(--s10) clamp(24px, 4vw, 72px); border-bottom: 1px solid var(--line); scroll-margin-top: 0; }
     .sec-label { display: flex; justify-content: space-between; margin-bottom: var(--s7); }
 
-    /* Hero */
-    .hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; position: relative; }
-    .hero h1 { font-size: clamp(40px, 5.2vw, 82px); line-height: 1.02; letter-spacing: -.042em; font-weight: 500; max-width: 14ch; text-wrap: balance; }
-    .hero h1 .accent { font-size: 1.06em; color: var(--pink); }
-    .hero .down { position: absolute; left: clamp(24px, 4vw, 72px); bottom: var(--s6); display: inline-flex; align-items: center; gap: var(--s3); }
-    .hero .down i { width: 36px; height: 36px; border-radius: 50%; background: var(--pink-soft); display: grid; place-items: center; font-style: normal; color: var(--pink); animation: bob 2s ease-in-out infinite; }
+    /* Hero: Lavalampe füllt die Fläche, Text liegt darüber */
+    .hero { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden; background: #1a0040; color: #fff; border-bottom: 0; isolation: isolate; }
+    .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: -2; }
+    .hero::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background: linear-gradient(90deg, rgba(26,0,64,.55), rgba(26,0,64,0) 70%); }
+    .hero h1 { font-size: clamp(40px, 5.2vw, 82px); line-height: 1.02; letter-spacing: -.042em; font-weight: 500; max-width: 14ch; text-wrap: balance; text-shadow: 0 2px 24px rgba(26,0,64,.5); }
+    .hero h1 .accent { font-size: 1.06em; color: #fff; }
+    .hero .down { position: absolute; left: clamp(24px, 4vw, 72px); bottom: var(--s6); display: inline-flex; align-items: center; gap: var(--s3); color: rgba(255,255,255,.8); }
+    .hero .down i { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.14); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: grid; place-items: center; font-style: normal; color: #fff; animation: bob 2s ease-in-out infinite; }
     @keyframes bob { 50% { transform: translateY(5px); } }
-    .hero-slot { margin-top: var(--s6); }
-    .hero-slot .label { border: 1px dashed var(--line); padding: var(--s3) var(--s4); display: inline-block; border-radius: 999px; }
 
     /* Über mich */
     .about { display: grid; grid-template-columns: minmax(0, 1fr) clamp(180px, 22%, 260px); gap: var(--s7); align-items: start; }
@@ -177,9 +178,9 @@ permalink: /basis.html
     <!-- ═══ MITTE: Inhalt ═══ -->
     <main>
       <section class="hero" id="start">
+        <canvas data-lava aria-hidden="true"></canvas>
         <h1>Ich schneide Bilder auseinander und setze sie <span class="accent">neu zusammen.</span></h1>
-        <div class="hero-slot"><span class="label faint">Platz für die Lavalampe als Hero</span></div>
-        <a class="down label muted" href="#ueber-mich"><i>↓</i>Scroll</a>
+        <a class="down label" href="#ueber-mich"><i>↓</i>Scroll</a>
       </section>
 
       <nav class="mobilebar label" aria-label="Navigation">
@@ -285,6 +286,7 @@ permalink: /basis.html
     </aside>
   </div>
 
+  <script src="assets/lava-hero.js"></script>
   <script>
     // Aktiven Bereich in der Navigation markieren
     const links = [...document.querySelectorAll('.nav a, .mobilebar a')];
