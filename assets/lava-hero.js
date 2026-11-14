@@ -6,6 +6,28 @@ const lavaCanvas = document.querySelector("canvas[data-lava]");
 if (!lavaCanvas) return;
 let ASPECT = 1;
 const SETTINGS = { dot: 10, goo: .6, speed: 1 };
+
+/* Farbpaletten: bei jedem Besuch wird zufällig eine ausgewählt.
+   Werte sind RGB von 0 bis 1. Neue Palette? Einfach einen weiteren Eintrag anlegen. */
+const PALETTES = {
+  pink: {   // die ursprünglichen Farben: Violett → Pink → Orange
+    bg: "#1a0040", paper: "vec3(.09, .02, .2)",
+    liquidLow: "vec3(.95, .22, .38)", liquidHigh: "vec3(.24, .02, .62)", liquidTop: "vec3(.02, .12, .7)",
+    waxCool: "vec3(.62, 0., .58)", waxMid: "vec3(1., .03, .58)", waxHot: "vec3(1., .56, .12)",
+    shine: "vec3(1., .86, .3)", far: "vec3(.52, .22, 1.)",
+  },
+  blau: {   // Lila → Blau → Türkis
+    bg: "#0a0826", paper: "vec3(.04, .03, .15)",
+    liquidLow: "vec3(.05, .32, .62)", liquidHigh: "vec3(.2, .05, .6)", liquidTop: "vec3(.03, .08, .55)",
+    waxCool: "vec3(.5, .12, .95)", waxMid: "vec3(.12, .38, 1.)", waxHot: "vec3(.1, .95, .88)",
+    shine: "vec3(.75, 1., .96)", far: "vec3(.42, .2, .95)",
+  },
+};
+// ?farbe=pink oder ?farbe=blau in der Adresse erzwingt eine Palette (praktisch zum Testen)
+const wanted = new URLSearchParams(location.search).get("farbe");
+const names = Object.keys(PALETTES);
+const C = PALETTES[wanted] || PALETTES[names[Math.floor(Math.random() * names.length)]];
+lavaCanvas.parentElement.style.setProperty("--hero-bg", C.bg);
   /* ═══════════ Lavalampe von innen: zwei Filter, eine Simulation ═══════════
      Szene:   Raymarching der Wachs-Blobs (Metaballs), Bewegung aus der Physik-Simulation unten.
      Fenster 1: Gooey Halftone (nach Maxime Heckels „Shades of Halftone“).
@@ -88,8 +110,8 @@ const SETTINGS = { dot: 10, goo: .6, speed: 1 };
       // Flüssigkeit mit langsamen Strömungsschlieren
       vec2 fq = vec2(p.x * 2.2, p.y * 1.5 - t * .035);
       float flow = fbm(fq + vec2(fbm(fq * 1.3 + t * .02), fbm(fq * 1.1 - t * .015)) * 1.6);
-      vec3 liquid = mix(vec3(.05, .32, .62), vec3(.2, .05, .6), smoothstep(-.05, .55, uv.y));      // Flüssigkeit: unten Petrol, oben Lila
-      liquid = mix(liquid, vec3(.03, .08, .55), smoothstep(.5, 1.1, uv.y) * .75);
+      vec3 liquid = mix(${C.liquidLow}, ${C.liquidHigh}, smoothstep(-.05, .55, uv.y));      // Flüssigkeit
+      liquid = mix(liquid, ${C.liquidTop}, smoothstep(.5, 1.1, uv.y) * .75);
       liquid *= (.75 + .45 * flow) * .38;                           // dunkel → kleine Rasterpunkte
 
       float dist = 0.; bool hit = false; vec3 q;
@@ -113,10 +135,10 @@ const SETTINGS = { dot: 10, goo: .6, speed: 1 };
         float tw = 0., ts = 0.;
         for (int i = 0; i < NB; i++) { float w = exp(-max(length(q - B[i].xyz) - B[i].w, 0.) * 2.5); tw += w; ts += w * S[i].w; }
         float temp = ts / max(tw, 1e-4);
-        vec3 wax = mix(vec3(.5, .12, .95), vec3(.12, .38, 1.), smoothstep(.15, .55, temp));   // kühl: Lila → Blau
-        wax = mix(wax, vec3(.1, .95, .88), smoothstep(.55, .95, temp) * .8 + pow(diff, 3.) * .25);  // heiß: Türkis
+        vec3 wax = mix(${C.waxCool}, ${C.waxMid}, smoothstep(.15, .55, temp));   // kühl → mittel
+        wax = mix(wax, ${C.waxHot}, smoothstep(.55, .95, temp) * .8 + pow(diff, 3.) * .25);  // heiß
         wax *= .85 + .3 * swirl;
-        col = wax * (1.05 + .45 * diff) + wax * .35 + vec3(.75, 1., .96) * pow(diff, 4.) * .35;   // Wachs leuchtet → große Rasterpunkte
+        col = wax * (1.05 + .45 * diff) + wax * .35 + ${C.shine} * pow(diff, 4.) * .35;   // Wachs leuchtet → große Rasterpunkte
         col = mix(col, liquid, smoothstep(.75, 1., rim) * .5);         // weicher Rand
         col = mix(col, liquid, smoothstep(6.5, 13., dist) * .55);        // weiter hinten = dunkler = kleinere Punkte
       }
@@ -141,7 +163,7 @@ const SETTINGS = { dot: 10, goo: .6, speed: 1 };
       float depth = smoothstep(.3, .62, gDepth);
       vec3 bc = c / max(max(c.r, max(c.g, c.b)), .001);        // reine Farbe, unabhängig von der Beleuchtung
       bc = mix(bc, c * 1.25 + .04, .45);
-      vec3 cool = vec3(.42, .2, .95);                            // Violett-Blau, wie durch die Flüssigkeit gesehen
+      vec3 cool = ${C.far};                            // Violett-Blau, wie durch die Flüssigkeit gesehen
       bc = mix(bc, cool * max(max(bc.r, bc.g), bc.b), depth * .55);
       return bc * mix(1.1, .78, depth);
     }
@@ -177,7 +199,7 @@ const SETTINGS = { dot: 10, goo: .6, speed: 1 };
       // Zwischen den Punkten: in der Flüssigkeit dunkles Violett, in einer Bubble eine dunkle Version ihrer Farbe → deckend
       vec4 gHere = texture(gbuf, uv);
       float here = step(gHere.a, .985);
-      vec3 paper = vec3(.04, .03, .15);
+      vec3 paper = ${C.paper};
       vec3 under = mix(paper, bubbleColor(texture(tex, uv).rgb, gHere.a) * .42, here);
       o = vec4(mix(under, ink, shape), 1.);
     }`;
