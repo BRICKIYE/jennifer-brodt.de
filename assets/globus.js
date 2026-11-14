@@ -6,8 +6,8 @@
 
   // Stellschrauben
   const G = {
-    turn: .5,      // wie weit sich die Kugel höchstens dreht (0 = gar nicht, .5 ≈ 29 Grad)
-    follow: .07,   // wie schnell sie der Maus folgt (kleiner = träger)
+    turn: .12,     // wie weit sich die Kugel höchstens dreht (0 = gar nicht, .12 ≈ 7 Grad, .5 wäre sehr stark)
+    follow: .04,   // wie schnell sie der Maus folgt (kleiner = träger)
     crop: 1.04,    // leicht vergrößert, schneidet den schwarzen Rand des Fotos weg
     shine: .16,    // Stärke des Glanzlichts
   };
@@ -70,10 +70,10 @@
     if (canvas.width !== size) { canvas.width = canvas.height = size; gl.viewport(0, 0, size, size); }
     // Ohne Mausbewegung in den letzten Sekunden: sanftes Pendeln
     let gx = tx, gy = ty;
-    if (now - lastMove > 4000) { gx = Math.sin(now / 2600) * .45; gy = Math.cos(now / 3400) * .3; }
+    if (now - lastMove > 4000) { gx = Math.sin(now / 3800) * .5; gy = Math.cos(now / 5200) * .35; }
     rx += (gx - rx) * G.follow; ry += (gy - ry) * G.follow;
     gl.uniform2f(U("rot"), rx * G.turn, ry * G.turn * .8);   // das Bild wandert mit der Maus mit
-    gl.uniform2f(U("light"), -.35 - rx * .25, .45 + ry * .25);
+    gl.uniform2f(U("light"), -.35 - rx * .08, .45 + ry * .08);
     gl.uniform1f(U("crop"), G.crop); gl.uniform1f(U("shine"), G.shine);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
