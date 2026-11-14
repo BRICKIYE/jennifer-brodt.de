@@ -15,9 +15,9 @@
     pause: [4, 7],            // Sekunden Ruhe zwischen zwei Wellen
   };
   const HOVER = {
-    small: 350,               // kleinste Punktgröße direkt unter der Maus
-    radius: 1.7,              // Reichweite der Delle, in Schriftgrößen (≈ 2–3 Buchstaben zu jeder Seite)
-    regrow: 1.4,              // wie schnell die Punkte nachwachsen (pro Sekunde, größer = schneller)
+    small: 100,               // kleinste Punktgröße direkt unter der Maus
+    radius: 1.9,              // Reichweite der Delle, in Schriftgrößen (≈ 2–3 Buchstaben zu jeder Seite)
+    regrow: 2.2,              // wie schnell die Punkte nachwachsen (pro Sekunde, größer = schneller)
   };
 
   document.querySelectorAll("[data-dot-type]").forEach(h => {
@@ -66,7 +66,7 @@
         for (const L of letters) {
           // Maus-Delle: sofort einsinken, langsam nachwachsen
           const d = Math.hypot(L.cx - mx, L.cy - my);
-          const press = d < R ? Math.pow(1 - d / R, .9) : 0;
+          const press = d < R ? Math.pow(1 - d / R, .55) : 0;
           L.dent = press > L.dent ? press : Math.max(press, L.dent - HOVER.regrow * dt);
           const hoverW = WAVE.big - L.dent * (WAVE.big - HOVER.small);
 

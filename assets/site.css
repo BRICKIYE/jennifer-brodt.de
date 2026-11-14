@@ -4,7 +4,7 @@
    Abstände: 4er-Raster · Schriften: Instrument Sans, Instrument Serif kursiv (Akzent), JetBrains Mono (Labels) */
 :root {
   --ink: #111113; --ink-2: #5d5d66; --ink-3: #9a9aa3; --line: #e6e4e0;
-  --bg: #fbfaf7; --rail: #f4f2ed; --pink: #ff00a8; --pink-soft: #ffe1f3; --blue: #0033ff;
+  --bg: #fbfaf7; --rail: #f4f2ed; --pink: #ff00a8; --neon: #d4ff3a; --pink-soft: #ffe1f3; --blue: #0033ff;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px; --s10: 128px;
   --left: clamp(220px, 22vw, 340px); --right: clamp(240px, 21vw, 320px);
   --sans: "Instrument Sans", system-ui, sans-serif; --serif: "Instrument Serif", Georgia, serif; --mono: "JetBrains Mono", ui-monospace, monospace;
@@ -42,7 +42,7 @@ section { padding: var(--s10) clamp(24px, 4vw, 72px); border-bottom: 1px solid v
 
 /* Hero: dunkle Lavalampe über die volle Breite, oberhalb der drei Spalten (nicht eingesperrt) */
 .hero { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden;
-  background: var(--hero-bg, #0a0826); color: #fff; isolation: isolate; padding: var(--s10) clamp(24px, 4vw, 72px); padding-left: calc(var(--left) + clamp(24px, 4vw, 72px)); }
+  background: var(--hero-bg, #0a0826); color: #fff; isolation: isolate; padding: var(--s10) var(--s6); }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: -2; }
 .hero::after { content: ""; position: absolute; inset: auto 0 0 0; height: 96px; z-index: -1; pointer-events: none; background: linear-gradient(transparent, rgba(10,8,38,.5)); }
 .hero-top { position: absolute; top: var(--s5); left: var(--s6); right: var(--s6); display: flex; justify-content: space-between; align-items: start; z-index: 2; }
@@ -54,10 +54,10 @@ section { padding: var(--s10) clamp(24px, 4vw, 72px); border-bottom: 1px solid v
 
 /* Punktschrift: jeder Buchstabe hat eine eigene Punktgröße (Achse wght), siehe assets/dot-type.js */
 @font-face { font-family: "Bitcount"; src: url("../fonts/BitcountPropSingle-Variable.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
-.hero h1 { font-family: "Bitcount", var(--mono); font-weight: 400; font-size: clamp(40px, 6vw, 104px); line-height: 1.04; letter-spacing: 0; max-width: 13ch; }
+.hero h1 { font-family: "Bitcount", var(--mono); font-weight: 400; font-size: clamp(40px, 6vw, 104px); line-height: 1.04; letter-spacing: 0; max-width: 13ch; color: var(--neon); }
 .hero h1 .w { display: inline-block; white-space: nowrap; }
-.hero h1 .ch { display: inline-block; font-variation-settings: "wght" var(--w, 900); transition: font-variation-settings .25s cubic-bezier(.4,0,.2,1); }
-.hero .down { position: absolute; left: calc(var(--left) + clamp(24px, 4vw, 72px)); bottom: var(--s6); display: inline-flex; align-items: center; gap: var(--s3); color: rgba(255,255,255,.75); }
+.hero h1 .ch { display: inline-block; font-variation-settings: "wght" var(--w, 900); transition: font-variation-settings .09s linear; }
+.hero .down { position: absolute; left: var(--s6); bottom: var(--s6); display: inline-flex; align-items: center; gap: var(--s3); color: rgba(255,255,255,.75); }
 .hero .down i { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.14); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: grid; place-items: center; font-style: normal; color: #fff; animation: bob 2s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(5px); } }
 
@@ -152,8 +152,8 @@ footer { padding: var(--s5) clamp(24px, 4vw, 72px); display: flex; justify-conte
 @media (max-width: 1080px) {
   .frame, .frame.rail-closed { grid-template-columns: minmax(0, 1fr); }
   .left { display: none; }
-  .hero, .hero .down { padding-left: clamp(24px, 4vw, 72px); }
-  .hero .down { left: clamp(24px, 4vw, 72px); padding-left: 0; }
+  .hero { padding-inline: var(--s5); }
+  .hero .down { left: var(--s5); }
   .hero-top { left: var(--s5); right: var(--s5); }
   main { border: 0; }
   .mobilebar { display: flex; position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
