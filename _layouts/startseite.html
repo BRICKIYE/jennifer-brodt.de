@@ -31,11 +31,13 @@
   <section id="about" class="band">
     <div class="sec-label label faint"><span>{{ t.about_label }}</span><span>{{ t.about_ort }}</span></div>
     <div class="about">
-      <div class="ph label">{{ t.foto_platzhalter }}</div>
+      <!-- Foto (rund, Fischauge). Datei: bilder/ueber-mich.webp -->
+      <div class="portrait"><img src="{{ '/bilder/ueber-mich.webp' | relative_url }}" alt="{% if page.lang == 'de' %}Porträt von Jennifer Brodt{% else %}Portrait of Jennifer Brodt{% endif %}" width="1254" height="1254"></div>
       <div class="text">
-        <h2>{{ t.about_kopf_weiss }} <span class="accent">{{ t.about_kopf_pink }}</span></h2>
+        <h2 class="sr-only">{{ t.about_kopf_weiss }} {{ t.about_kopf_pink }}</h2>
         {%- for absatz in t.about_kurz %}
-        <p>{{ absatz }}</p>
+        <!-- „ich bin" ragt links aus dem ersten Absatz heraus; darunter landet der gelbe Balken -->
+        <p>{% if forloop.first %}<span class="hang">{{ t.about_kopf_pink }}</span> {% endif %}{{ absatz }}</p>
         {%- endfor %}
 <a class="more-link label" href="{{ t.about_url | relative_url }}">{{ t.about_link }} →</a>
         <p class="sign">{{ t.about_signatur }}</p>

@@ -91,8 +91,21 @@ section { padding: var(--s10) clamp(24px, 4vw, 72px); border-bottom: 1px solid v
 .band.live { background: var(--hero-bg, #0a0826); }
 .band > canvas { position: absolute; inset: 0 0 auto 0; width: 100%; height: 100vh; height: 100svh; display: block; }
 .band > :not(canvas) { position: relative; z-index: 1; }
-/* Auf breiten Bildschirmen steht der Block in der rechten Bildhälfte */
-@media (min-width: 1081px) { .band .about { width: 50%; max-width: none; margin-left: 50%; padding-right: var(--s6); } }
+/* „Über mich": links das runde Foto, rechts der Text. „ich bin" ragt links aus dem ersten Absatz heraus. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.band .about { display: grid; grid-template-columns: 1fr; gap: var(--s7); max-width: none; align-items: center; }
+.band .portrait { width: min(72vw, 340px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; }
+.band .portrait img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.04); }   /* leicht vergrößert: schneidet den schwarzen Rand des Fotos weg */
+/* schmal (Handy): „ich bin" steht in einer eigenen Zeile über dem Absatz, damit der Balken nicht in die nächste Zeile ragt */
+.band .text .hang { font-family: var(--serif); font-style: italic; font-size: 1.5em; line-height: 1.1; letter-spacing: -.01em; display: block; width: max-content; margin-bottom: .4em; }
+@media (min-width: 1081px) {
+  .band .about { grid-template-columns: 1fr 1fr; gap: 0; }
+  .band .portrait { width: min(36vw, 68vh); justify-self: center; }
+  .band .text { padding-left: 7.5em; max-width: none; }    /* Platz für das herausragende „ich bin" */
+  .band .text p { max-width: 24em; }
+  .band .text p:first-of-type { position: relative; }
+  .band .text .hang { position: absolute; right: 100%; top: 0; margin: 0 .25em 0 0; white-space: nowrap; line-height: .867; }   /* .867 = gleiche Zeilenhöhe wie die erste Textzeile → gleiche Grundlinie */
+}
 .band.live .about { text-shadow: 0 1px 22px rgba(0,0,0,.3); }
 .band.arrive > :not(canvas) { animation: arrive .6s ease both; }
 @keyframes arrive { from { opacity: 0; } }

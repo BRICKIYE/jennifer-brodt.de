@@ -1,6 +1,6 @@
 /* Neongelber Textmarker.
    1) Hero: hinter jeder Zeile des Spruchs liegt ein Balken (die Schrift darauf ist dunkel).
-   2) Danach wandert ein Balken durch die Seite: Er unterstreicht „ich bin" und markiert die Überschriften der Bereiche.
+   2) Danach wandert ein Balken durch die Seite: Er unterstreicht „ich bin" (am Anfang des ersten Absatzes) und markiert die Überschriften der Bereiche.
       Er steht immer an einer Station und wechselt mit einer kurzen Animation zur nächsten. */
 (() => {
   const hero = document.querySelector(".hero"), h1 = hero && hero.querySelector("h1[data-dot-type]");
@@ -47,7 +47,7 @@
   const under = (el, thick) => () => { const r = textRect(el); const h = Math.max(8, r.height * thick); return { x: r.left, y: r.bottom - h * .5, w: r.width, h }; };
   // ink = liegt wie echter Textmarker über dem Text (heller Grund). Ohne ink: deckender Strich unter dem Text (farbiger Grund).
   const stations = [
-    q(".about h2 .accent") && { el: q(".about h2 .accent"), rect: under(q(".about h2 .accent"), .16), rot: -1.5 },
+    q(".about .hang") && { el: q(".about .hang"), rect: under(q(".about .hang"), .2), rot: -1.5 },
     q("#skills h2") && { el: q("#skills h2"), rect: over(q("#skills h2"), 8), rot: -1, ink: true },
     q("#work h2") && { el: q("#work h2"), rect: over(q("#work h2"), 8), rot: 1, ink: true },
     q("#contact .mail") && { el: q("#contact .mail"), rect: over(q("#contact .mail"), 14), rot: -1, ink: true },
