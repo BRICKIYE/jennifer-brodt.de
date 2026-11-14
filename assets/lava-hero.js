@@ -155,7 +155,7 @@ document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
   const HALFTONE = `#version 300 es
     precision highp float;
     in vec2 uv; out vec4 o;
-    uniform sampler2D tex, gbuf; uniform vec2 resolution, focus, anchor, pickA, pickB; uniform float pixelSize, gooeyness, enabled, zoom, grow;
+    uniform sampler2D tex, gbuf; uniform vec2 resolution, focus, anchor; uniform float pixelSize, gooeyness, enabled, zoom, fade, blur;
     float smin(float a, float b, float k){
       if (k <= .001) return min(a, b);
       float h = max(k - abs(a - b), 0.) / k;
@@ -191,10 +191,6 @@ document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
         // Bubbles: mittlere bis große Punkte, die nicht ganz zusammenlaufen → Raster bleibt sichtbar
         float rl = mix(luma, .32 + .5 * luma, isBlob);
         float radius = pow(rl, .8) * pixelSize * .95 + pixelSize * .06;
-        // Die zwei Zielpunkte (pickA, pickB) wachsen beim Zoomen auf volle Größe, damit Bild und Text darauf Platz haben.
-        // Farbe und alle anderen Punkte bleiben so, wie die Lampe sie gerade zeichnet.
-        float sel = (all(equal(cell, pickA)) || all(equal(cell, pickB))) ? 1. : 0.;
-        radius = mix(radius, pixelSize * .9, sel * grow);
         float sd = length(px - center) - radius;
         minDist = smin(minDist, sd, mix(k, k * .45, isBlob));
         vec3 cc = mix(c * 1.25 + .04, bubbleColor(c, g.a), isBlob);
@@ -209,7 +205,18 @@ document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
       float here = step(gHere.a, .985);
       vec3 paper = ${C.paper};
       vec3 under = mix(paper, bubbleColor(texture(tex, zuv).rgb, gHere.a) * .42, here);
-      o = vec4(mix(under, ink, shape), 1.);
+      vec3 halftone = mix(under, ink, shape);
+      // Beim Zoomen blendet das Raster aus: übrig bleibt die Lampe selbst, nah und weichgezeichnet (nur noch Verläufe)
+      vec3 soft = vec3(0.);
+      if (fade > 0.) {
+        vec2 asp = vec2(resolution.y / resolution.x, 1.);
+        for (int i = 0; i < 20; i++) {
+          float a = float(i) * 2.39996, r = sqrt((float(i) + .5) / 20.) * blur;
+          soft += texture(tex, clamp(zuv + vec2(cos(a), sin(a)) * r * asp, .002, .998)).rgb;
+        }
+        soft = soft / 20. * 1.12 + .02;
+      }
+      o = vec4(mix(halftone, soft, fade), 1.);
     }`;
 
   /* ── Moebius-Stil (nach Maxime Heckel, „Moebius-style post-processing“) ──
@@ -404,23 +411,20 @@ new ResizeObserver(fit).observe(lavaCanvas);
 
 /* ═══════════ Zoom-Übergang („lean in closer“) ═══════════
    Ein kleiner Scroll nach unten startet eine Animation, die von selbst zu Ende läuft:
-   - Ein Blob wird ausgesucht, der Zoom läuft auf zwei benachbarte Rasterpunkte in seiner Mitte.
-   - Die zwei Punkte wachsen auf volle Größe; alles andere bleibt so, wie die Lampe es zeichnet.
-   - Dann springt die Seite zum nächsten Bereich und die Lampe zieht dorthin um: Sie läuft vergrößert hinter dem Inhalt weiter.
-     Die zwei Kreise dort (.dot) liegen genau auf den zwei Punkten.
-     Im linken Kreis steht das Bild, im rechten der Text.
-   Auf hohen, schmalen Bildschirmen liegen die zwei Punkte übereinander statt nebeneinander.
+   - Die Kamera fährt nah an einen Blob heran und folgt ihm.
+   - Das Punktraster blendet dabei aus. Übrig bleibt die Lampe selbst: nah, weichgezeichnet, nur noch fließende Farbverläufe.
+   - Dann springt die Seite zum nächsten Bereich und die Lampe zieht dorthin um: Sie fließt hinter dem Inhalt weiter.
    Scrollt man von dort wieder hoch in den Hero, läuft dasselbe rückwärts.
-   p = 0 (normale Ansicht) bis 1 (zwei große Punkte). */
-const ZOOM = { duration: 1.5, back: 1.1, ease: 1.2, slow: 1, hold: .45 };   // Sekunden vor/zurück, Zoom-Kurve, Tempo der Lampe beim Zoomen (1 = normal) und danach hinter dem Text
+   p = 0 (normale Ansicht mit Raster) bis 1 (nah und weich). */
+const ZOOM = { duration: 1.5, back: 1.1, ease: 1.1, depth: 4.5, blur: .028, slow: 1.4, hold: .8 };
+// duration/back: Sekunden vor/zurück · depth: wie nah (4.5 = 4,5-fach) · blur: Stärke der Weichzeichnung
+// slow: Tempo der Lampe beim Zoomen · hold: Tempo danach hinter dem Text (1 = normal)
 const hero = lavaCanvas.parentElement;
 const nextSection = document.querySelector(hero.dataset.zoomTo || "#about");
 let state = scrollY > 10 ? "below" : "top";      // top | forward | backward | below
-let p = 0, animStart = 0, target = null, focus = null, pick = null;
-const portrait = matchMedia("(max-aspect-ratio: 11/10)");      // hoch und schmal → Punkte übereinander (gleiche Regel wie im CSS)
+let p = 0, animStart = 0, target = null, focus = null;
 // Nach dem Zoom zieht die Lampe (das Canvas) in den nächsten Bereich um und läuft dort weiter:
-// Was man in „Über mich" sieht, sind also die echten, vergrößerten Punkte der Lampe.
-const live = !reduce && nextSection && nextSection.classList.contains("dots");
+const live = !reduce && nextSection && nextSection.classList.contains("band");
 const toBand = () => { if (live && lavaCanvas.parentElement !== nextSection) { nextSection.prepend(lavaCanvas); nextSection.classList.add("live"); } };
 const toHero = () => { if (lavaCanvas.parentElement !== hero) { hero.prepend(lavaCanvas); nextSection.classList.remove("live"); } };
 const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -442,7 +446,7 @@ function pickTarget() {
 function start(dir) {
   if (reduce || !nextSection || state === "forward" || state === "backward") return;
   state = dir; animStart = performance.now();
-  if (dir === "forward") { target = pickTarget(); focus = null; pick = null; jump(0); }
+  if (dir === "forward") { target = pickTarget(); focus = null; jump(0); }
   else { p = 1; hero.style.setProperty("--p", "1"); toHero(); jump(0); }   // rückwärts: Hero sofort in Bandfarbe zeigen (kein Aufblitzen), dann herauszoomen
 }
 if (!reduce && nextSection) {
@@ -485,7 +489,7 @@ function frame(now) {
     const t = Math.min(1, (now - animStart) / 1000 / ZOOM.back); p = 1 - easeInOut(t);
     if (!target) target = pickTarget();
     if (scrollY !== 0) jump(0);
-    if (t >= 1) { p = 0; state = "top"; target = null; focus = null; pick = null; }
+    if (t >= 1) { p = 0; state = "top"; target = null; focus = null; }
   }
   hero.style.setProperty("--p", p.toFixed(4));
 
@@ -501,26 +505,19 @@ function frame(now) {
 
     const W = lavaCanvas.width, H = lavaCanvas.height;
     const dpr = W / lavaCanvas.clientWidth, cell = SETTINGS.dot * dpr;
-    if ((moving || held) && !focus) {
+    // Die Kamera folgt einem Blob (weich nachgeführt), damit immer Farbe und Bewegung im Bild sind
+    if (moving || held) {
       if (!target) target = pickTarget();
       const [nx, ny] = blobScreen(target);
-      // zwei Nachbarpunkte um die Blob-Mitte aussuchen (Schachbrett: nur Zellen mit gerader Summe haben einen Punkt)
-      const up = portrait.matches;
-      let cx = Math.floor((nx * .5 + .5) * W / cell) - (up ? 0 : 1), cy = Math.floor((ny * .5 + .5) * H / cell) - (up ? 1 : 0);
-      if ((cx + cy) % 2 !== 0) cx += 1;
-      pick = up ? [cx, cy, cx, cy + 2] : [cx, cy, cx + 2, cy];
-      focus = [(pick[0] + pick[2] + 1) / 2 * cell, (pick[1] + pick[3] + 1) / 2 * cell];   // Mitte zwischen den zwei Punkten
+      const mx = W / 2 / ZOOM.depth, my = H / 2 / ZOOM.depth;   // nicht über den Bildrand hinaus schauen
+      const gx = Math.min(W - mx, Math.max(mx, (nx * .5 + .5) * W)), gy = Math.min(H - my, Math.max(my, (ny * .5 + .5) * H));
+      focus = focus ? [focus[0] + (gx - focus[0]) * .05, focus[1] + (gy - focus[1]) * .05] : [gx, gy];
     }
-    const f = focus || [W / 2, H / 2], pk = pick || [-9, -9, -9, -9];
-    // Endgröße: so weit zoomen, dass die zwei Punkte genau so groß sind wie die Kreise im nächsten Bereich
-    const dotEl = nextSection && nextSection.querySelector(".dot");
-    const d = (dotEl ? dotEl.offsetWidth : Math.min(innerWidth * .43, innerHeight * .78)) * dpr;   // Durchmesser in Gerätepixeln
-    const maxZoom = d / (1.8 * cell);                         // ein Punkt ist am Ende 1,8 Zellen breit (Radius .9)
-    const e = Math.pow(pv, ZOOM.ease);
-    const zoom = Math.exp(e * Math.log(maxZoom));
-    const slide = pv * pv * (3 - 2 * pv);                         // der Fokus wandert währenddessen in die Bildmitte
+    const f = focus || [W / 2, H / 2];
+    const zoom = Math.exp(Math.pow(pv, ZOOM.ease) * Math.log(ZOOM.depth));
+    const slide = pv * pv * (3 - 2 * pv);                      // der Blob wandert währenddessen in die Bildmitte
     const ax = f[0] + (W / 2 - f[0]) * slide, ay = f[1] + (H / 2 - f[1]) * slide;
-    const grow = Math.min(1, Math.max(0, (pv - .45) / .5));
+    const fd = Math.min(1, Math.max(0, (pv - .25) / .6)), fade = fd * fd * (3 - 2 * fd);
 
     view.render((gl, prog, U) => {
       gl.uniform2f(U(prog, "resolution"), W, H);
@@ -529,8 +526,8 @@ function frame(now) {
       gl.uniform1f(U(prog, "enabled"), 1);
       gl.uniform2f(U(prog, "focus"), f[0], f[1]);
       gl.uniform2f(U(prog, "anchor"), ax, ay);
-      gl.uniform2f(U(prog, "pickA"), pk[0], pk[1]); gl.uniform2f(U(prog, "pickB"), pk[2], pk[3]);
-      gl.uniform1f(U(prog, "grow"), grow * grow * (3 - 2 * grow));
+      gl.uniform1f(U(prog, "fade"), fade);
+      gl.uniform1f(U(prog, "blur"), ZOOM.blur / zoom * (.35 + .65 * fade));
       gl.uniform1f(U(prog, "zoom"), zoom);
     });
   }

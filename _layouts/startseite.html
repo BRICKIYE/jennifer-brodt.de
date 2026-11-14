@@ -27,20 +27,19 @@
       <a class="down label" href="#about"><i>↓</i>{{ t.scroll }}</a>
     </section>
 
-  <!-- ═══ Über mich: volle Breite, in der festen Bandfarbe der Palette (Ziel des Zooms) ═══ -->
-  <section id="about" class="band dots">
+  <!-- ═══ Über mich: volle Breite. Nach dem Zoom fließt die Lampe weich und nah dahinter weiter (assets/lava-hero.js) ═══ -->
+  <section id="about" class="band">
     <div class="sec-label label faint"><span>{{ t.about_label }}</span><span>{{ t.about_ort }}</span></div>
-    <!-- Zwei Kreise = die zwei Rasterpunkte aus dem Zoom. Links das Bild, rechts der Text. -->
     <div class="about">
-      <div class="dot dot-img"><div class="ph label">{{ t.foto_platzhalter }}</div></div>
-      <div class="dot dot-text"><div class="text">
+      <div class="ph label">{{ t.foto_platzhalter }}</div>
+      <div class="text">
         <h2>{{ t.about_kopf_weiss }} <span class="accent">{{ t.about_kopf_pink }}</span></h2>
         {%- for absatz in t.about_kurz %}
         <p>{{ absatz }}</p>
         {%- endfor %}
 <a class="more-link label" href="{{ t.about_url | relative_url }}">{{ t.about_link }} →</a>
         <p class="sign">{{ t.about_signatur }}</p>
-      </div></div>
+      </div>
     </div>
   </section>
 
