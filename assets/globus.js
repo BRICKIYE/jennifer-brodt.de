@@ -30,9 +30,14 @@
       vec2 uv = n.xy / crop * .5 + .5;
       vec3 c = texture2D(tex, vec2(uv.x, 1. - uv.y)).rgb;
       c *= smoothstep(-.3, .3, n.z);                         // Rückseite der Kugel wird dunkel
-      float rim = 1. - sqrt(1. - r2);
-      c *= 1. - .45 * rim * rim;                             // zum Rand hin etwas dunkler → wirkt rund
-      vec2 h = v - light; c += shine * exp(-dot(h, h) * 7.); // Glanzlicht
+      // ── Form: so wirkt die Scheibe wie eine Glaskugel ──
+      float nz = sqrt(1. - r2);                              // 1 in der Mitte, 0 am Rand
+      c *= .62 + .38 * nz;                                   // zum Rand hin dunkler (Wölbung)
+      vec2 h = v - light;
+      c += shine * 3.2 * exp(-dot(h, h) * 55.);              // scharfes Glanzlicht (Lichtquelle oben links)
+      c += shine * exp(-dot(h, h) * 5.);                     // weicher Schein darum
+      c += vec3(.75, .85, 1.) * pow(1. - nz, 3.) * .5 * smoothstep(-.9, .6, dot(normalize(v + 1e-4), normalize(light)));   // heller Glasrand auf der Lichtseite
+      vec2 b = v + light * 1.25; c += vec3(1., .9, .95) * .07 * exp(-dot(b, b) * 4.);   // schwacher Gegenschein unten rechts
       float a = smoothstep(1., .98, sqrt(r2));
       gl_FragColor = vec4(c * a, a);
     }`;
@@ -72,8 +77,8 @@
     let gx = tx, gy = ty;
     if (now - lastMove > 4000) { gx = Math.sin(now / 3800) * .5; gy = Math.cos(now / 5200) * .35; }
     rx += (gx - rx) * G.follow; ry += (gy - ry) * G.follow;
-    gl.uniform2f(U("rot"), rx * G.turn, ry * G.turn * .8);   // das Bild wandert mit der Maus mit
-    gl.uniform2f(U("light"), -.35 - rx * .08, .45 + ry * .08);
+    gl.uniform2f(U("rot"), -rx * G.turn, -ry * G.turn * .8);   // Minus = die Kugel dreht sich zur Maus hin: Maus nach rechts → Bild wandert nach rechts
+    gl.uniform2f(U("light"), -.35 + rx * .08, .45 - ry * .08);
     gl.uniform1f(U("crop"), G.crop); gl.uniform1f(U("shine"), G.shine);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
