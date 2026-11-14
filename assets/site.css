@@ -41,16 +41,15 @@ section { padding: var(--s10) clamp(24px, 4vw, 72px); border-bottom: 1px solid v
 .sec-label { display: flex; justify-content: space-between; margin-bottom: var(--s7); }
 
 /* Hero: dunkle Lavalampe über die volle Breite, oberhalb der drei Spalten (nicht eingesperrt) */
-.zoom-wrap { height: 260vh; position: relative; }                 /* Scroll-Strecke für den Zoom */
-.hero { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; overflow: hidden;
+.hero { position: relative; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; overflow: hidden;
   background: var(--hero-bg, #0a0826); color: #fff; isolation: isolate; padding: var(--s10) var(--s6); }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: -2; }
 .hero::after { content: ""; position: absolute; inset: auto 0 0 0; height: 96px; z-index: -1; pointer-events: none; background: linear-gradient(transparent, rgba(10,8,38,.5)); }
 /* Beim Zoomen (--p von 0 bis 1) verschwindet alles, was über der Lampe liegt; die Schrift kommt dabei etwas näher */
-.hero h1, .hero-top, .hero .down, .hero::after { opacity: clamp(0, calc(1 - var(--p, 0) * 3.2), 1); }
-.hero h1 { transform: scale(calc(1 + var(--p, 0) * 1.2)); transform-origin: left center; }
+.hero h1, .hero-top, .hero .down, .hero::after { opacity: clamp(0, calc(1 - var(--p, 0) * 2.6), 1); }
+.hero h1 { transform: scale(calc(1 + var(--p, 0) * 1.6)); transform-origin: left center; }
 /* Ganz am Ende legt sich die ausgelesene Punktfarbe flächig darüber → nahtloser Übergang ins Band */
-.hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--zoom-color); opacity: clamp(0, calc((var(--p, 0) - .86) * 10), 1); }
+.hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--zoom-color); opacity: clamp(0, calc((var(--p, 0) - .62) * 3.4), 1); }
 .hero { border-bottom: 0; }
 .hero-top { position: absolute; top: var(--s5); left: var(--s6); right: var(--s6); display: flex; justify-content: space-between; align-items: start; z-index: 2; }
 .hero-top .name { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
@@ -189,4 +188,4 @@ footer { padding: var(--s5) clamp(24px, 4vw, 72px); display: flex; justify-conte
 @media (min-width: 1081px) { .right .rail-head { display: none; } }
 /* Auf schmalen Handys fließt der Über-mich-Text, statt an festen Stellen umzubrechen */
 @media (max-width: 600px) { .about .text br { display: none; } .about .text p { font-size: 20px; } }
-@media (prefers-reduced-motion: reduce) { .zoom-wrap { height: auto; } .hero { position: relative; } html { scroll-behavior: auto; } .hero .down i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .hero .down i { animation: none; } }

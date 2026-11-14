@@ -11,13 +11,13 @@ const SETTINGS = { dot: 10, goo: .6, speed: 1 };
    Werte sind RGB von 0 bis 1. Neue Palette? Einfach einen weiteren Eintrag anlegen. */
 const PALETTES = {
   pink: {   // die ursprünglichen Farben: Violett → Pink → Orange
-    bg: "#1a0040", fallback: "#e6149b", paper: "vec3(.09, .02, .2)",
+    bg: "#1a0040", band: "#ff00a8", bandInk: "#ffffff", paper: "vec3(.09, .02, .2)",
     liquidLow: "vec3(.95, .22, .38)", liquidHigh: "vec3(.24, .02, .62)", liquidTop: "vec3(.02, .12, .7)",
     waxCool: "vec3(.62, 0., .58)", waxMid: "vec3(1., .03, .58)", waxHot: "vec3(1., .56, .12)",
     shine: "vec3(1., .86, .3)", far: "vec3(.52, .22, 1.)",
   },
   blau: {   // Lila → Blau → Türkis
-    bg: "#0a0826", fallback: "#3a55f0", paper: "vec3(.04, .03, .15)",
+    bg: "#0a0826", band: "#3d4dff", bandInk: "#ffffff", paper: "vec3(.04, .03, .15)",
     liquidLow: "vec3(.05, .32, .62)", liquidHigh: "vec3(.2, .05, .6)", liquidTop: "vec3(.03, .08, .55)",
     waxCool: "vec3(.5, .12, .95)", waxMid: "vec3(.12, .38, 1.)", waxHot: "vec3(.1, .95, .88)",
     shine: "vec3(.75, 1., .96)", far: "vec3(.42, .2, .95)",
@@ -28,8 +28,9 @@ const wanted = new URLSearchParams(location.search).get("farbe");
 const names = Object.keys(PALETTES);
 const C = PALETTES[wanted] || PALETTES[names[Math.floor(Math.random() * names.length)]];
 lavaCanvas.parentElement.style.setProperty("--hero-bg", C.bg);
-document.documentElement.style.setProperty("--zoom-color", C.fallback);
-document.documentElement.style.setProperty("--zoom-ink", "#ffffff");
+// Feste Farbe des Bereichs nach dem Zoom (pro Palette eine), plus passende Schriftfarbe
+document.documentElement.style.setProperty("--zoom-color", C.band);
+document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
   /* ═══════════ Lavalampe von innen: zwei Filter, eine Simulation ═══════════
      Szene:   Raymarching der Wachs-Blobs (Metaballs), Bewegung aus der Physik-Simulation unten.
      Fenster 1: Gooey Halftone (nach Maxime Heckels „Shades of Halftone“).
@@ -397,26 +398,22 @@ const fit = () => { ASPECT = lavaCanvas.clientWidth / Math.max(1, lavaCanvas.cli
 fit();
 new ResizeObserver(fit).observe(lavaCanvas);
 
-/* ═══════════ Scroll-Zoom („lean in closer“) ═══════════
-   Der Hero klebt am Bildschirm, während man durch seinen hohen Rahmen ([data-zoom]) scrollt.
-   p = 0 (oben) bis 1 (Rahmen durchgescrollt).
-   - Beim ersten Scrollen wird ein Blob ausgesucht und sein Mittelpunkt verfolgt.
-   - Die Lampe wird langsamer und friert ein, damit das Ziel stillhält.
-   - Der Zoom läuft auf den Rasterpunkt in diesem Blob, bis er den ganzen Bildschirm füllt.
-   - Die Farbe dieses Punkts wird ausgelesen und als --zoom-color an die Seite gegeben (nächster Bereich). */
-const ZOOM = { freeze: .18, ease: 1.5 };
-const zoomWrap = lavaCanvas.closest("[data-zoom]");
+/* ═══════════ Zoom-Übergang („lean in closer“) ═══════════
+   Ein kleiner Scroll nach unten startet eine Animation, die von selbst zu Ende läuft:
+   - Ein Blob wird ausgesucht, der Zoom läuft auf einen Rasterpunkt in seiner Mitte.
+   - Der Punkt füllt den Bildschirm und geht in die feste Bandfarbe der Palette über (--zoom-color).
+   - Dann springt die Seite zum nächsten Bereich, der genau diese Farbe hat → nahtlos.
+   Scrollt man von dort wieder hoch in den Hero, läuft dasselbe rückwärts.
+   p = 0 (normale Ansicht) bis 1 (Punkt füllt alles). */
+const ZOOM = { duration: 1.35, back: 1.0, ease: 1.35, slow: .35 };   // Sekunden vor/zurück, Zoom-Kurve, Tempo der Lampe währenddessen
 const hero = lavaCanvas.parentElement;
-const root = document.documentElement;
-let target = null, focus = [0, 0], lastColor = "";
-const pixel = new Uint8Array(4);
+const nextSection = document.querySelector(hero.dataset.zoomTo || "#about");
+let state = scrollY > 10 ? "below" : "top";      // top | forward | backward | below
+let p = 0, animStart = 0, target = null, focus = null;
+const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const jump = y => { const h = document.documentElement, old = h.style.scrollBehavior; h.style.scrollBehavior = "auto"; scrollTo(0, y); h.style.scrollBehavior = old; };
+const nextTop = () => nextSection ? Math.round(nextSection.getBoundingClientRect().top + scrollY) : innerHeight;
 
-function scrollProgress() {
-  if (!zoomWrap || reduce) return 0;
-  const r = zoomWrap.getBoundingClientRect();
-  const span = r.height - innerHeight;
-  return span > 0 ? Math.max(0, Math.min(1, -r.top / span)) : 0;
-}
 // Wo liegt ein Blob auf dem Bildschirm? (gleiche Kamera wie im Shader: Blick entlang z, Brennweite 1.65)
 const blobScreen = b => [b.x / b.z * 1.65 / ASPECT, b.y / b.z * 1.65];
 function pickTarget() {
@@ -429,29 +426,73 @@ function pickTarget() {
   }
   return best;
 }
+function start(dir) {
+  if (reduce || !nextSection || state === "forward" || state === "backward") return;
+  state = dir; animStart = performance.now();
+  if (dir === "forward") { target = pickTarget(); focus = null; jump(0); }
+  else { p = 1; hero.style.setProperty("--p", "1"); jump(0); }   // rückwärts: Hero sofort in Bandfarbe zeigen (kein Aufblitzen), dann herauszoomen
+}
+if (!reduce && nextSection) {
+  const busy = () => state === "forward" || state === "backward";
+  // Auslöser: Mausrad, Wischen, Tasten, Scroll-Button
+  addEventListener("wheel", e => {
+    if (busy()) { e.preventDefault(); return; }
+    if (state === "top" && e.deltaY > 0 && scrollY < 10) { e.preventDefault(); start("forward"); }
+    else if (state === "below" && e.deltaY < 0 && scrollY <= nextTop() + 1) { e.preventDefault(); start("backward"); }   // am oberen Rand des Bands nach oben
+  }, { passive: false });
+  let touchY = null;
+  addEventListener("touchstart", e => { touchY = e.touches[0].clientY; }, { passive: true });
+  addEventListener("touchmove", e => {
+    if (busy()) { e.preventDefault(); return; }
+    if (state === "top" && scrollY < 10 && touchY !== null && touchY - e.touches[0].clientY > 8) { e.preventDefault(); start("forward"); }
+  }, { passive: false });
+  addEventListener("keydown", e => {
+    const down = ["ArrowDown", "PageDown", " ", "End"].includes(e.key);
+    if (busy()) { if (down || ["ArrowUp", "PageUp", "Home"].includes(e.key)) e.preventDefault(); return; }
+    if (state === "top" && down && scrollY < 10 && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); start("forward"); }
+  });
+  hero.querySelector(".down")?.addEventListener("click", e => { if (state === "top") { e.preventDefault(); start("forward"); } });
+  // Scrollbalken gezogen oder von unten wieder in den Hero gescrollt
+  addEventListener("scroll", () => {
+    if (busy()) return;
+    if (state === "top" && scrollY > 30) start("forward");
+    else if (state === "below" && scrollY < nextTop() - 2) start("backward");
+    else if (state === "top" && scrollY >= nextTop()) state = "below";
+  }, { passive: true });
+}
 
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (view.visible && !document.hidden) {
-    const p = scrollProgress();
-    hero.style.setProperty("--p", p.toFixed(4));
-    const still = Math.max(0, 1 - p / ZOOM.freeze);                 // 1 = Lampe läuft, 0 = eingefroren
-    const sdt = dt * SETTINGS.speed * (reduce ? .2 : 1) * still;
+  // Fortschritt der Animation
+  if (state === "forward") {
+    const t = Math.min(1, (now - animStart) / 1000 / ZOOM.duration); p = easeInOut(t);
+    if (scrollY !== 0) jump(0);
+    if (t >= 1) { p = 0; state = "below"; jump(nextTop()); }        // angekommen: zum nächsten Bereich springen, Hero zurücksetzen
+  } else if (state === "backward") {
+    const t = Math.min(1, (now - animStart) / 1000 / ZOOM.back); p = 1 - easeInOut(t);
+    if (!target) target = pickTarget();
+    if (scrollY !== 0) jump(0);
+    if (t >= 1) { p = 0; state = "top"; target = null; focus = null; }
+  }
+  hero.style.setProperty("--p", p.toFixed(4));
+
+  if ((view.visible || state !== "top") && !document.hidden) {
+    const moving = state === "forward" || state === "backward";
+    const sdt = dt * SETTINGS.speed * (reduce ? .2 : 1) * (moving ? ZOOM.slow : 1);   // Lampe läuft weiter, nur etwas ruhiger
     simTime += sdt;
-    if (sdt > 0) for (let k = 0; k < 2; k++) simulate(sdt / 2, simTime);
+    for (let k = 0; k < 2; k++) simulate(sdt / 2, simTime);
     packBlobs();
 
     const W = lavaCanvas.width, H = lavaCanvas.height;
     const dpr = W / lavaCanvas.clientWidth, cell = SETTINGS.dot * dpr;
-    if (p <= 0) target = null;
-    else if (!target) target = pickTarget();
-    if (target) {
+    if (moving && target && !focus) {
       const [nx, ny] = blobScreen(target);
       // auf die Mitte des nächsten Rasterpunkts einrasten (Schachbrett: nur Zellen mit gerader Summe haben einen Punkt)
       let cx = Math.floor((nx * .5 + .5) * W / cell), cy = Math.floor((ny * .5 + .5) * H / cell);
       if ((cx + cy) % 2 !== 0) cx += 1;
       focus = [(cx + .5) * cell, (cy + .5) * cell];
-    } else focus = [W / 2, H / 2];
+    }
+    const f = focus || [W / 2, H / 2];
     // Zoom wächst exponentiell: am Ende ist ein einzelner Punkt größer als der Bildschirm
     const maxZoom = Math.hypot(W, H) / (cell * .22);
     const zoom = Math.exp(Math.pow(p, ZOOM.ease) * Math.log(maxZoom));
@@ -459,24 +500,11 @@ function frame(now) {
     view.render((gl, prog, U) => {
       gl.uniform2f(U(prog, "resolution"), W, H);
       gl.uniform1f(U(prog, "pixelSize"), cell);
-      gl.uniform1f(U(prog, "gooeyness"), SETTINGS.goo);
+      gl.uniform1f(U(prog, "gooeyness"), SETTINGS.goo * (1 - p));     // beim Zoomen verschmelzen die Punkte weniger → klare runde Punkte
       gl.uniform1f(U(prog, "enabled"), 1);
-      gl.uniform2f(U(prog, "focus"), focus[0], focus[1]);
+      gl.uniform2f(U(prog, "focus"), f[0], f[1]);
       gl.uniform1f(U(prog, "zoom"), zoom);
     });
-
-    // Farbe des Zielpunkts auslesen, sobald wir nah genug dran sind
-    if (p > .45) {
-      const gl = lavaCanvas.getContext("webgl2");
-      gl.readPixels(Math.round(focus[0]), Math.round(focus[1]), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-      const [r, g, b] = pixel, col = `rgb(${r}, ${g}, ${b})`;
-      if (col !== lastColor && r + g + b > 0) {
-        lastColor = col;
-        const lum = (.2126 * r + .7152 * g + .0722 * b) / 255;
-        root.style.setProperty("--zoom-color", col);
-        root.style.setProperty("--zoom-ink", lum > .62 ? "#111113" : "#ffffff");   // Schrift dunkel oder hell, je nach Punktfarbe
-      }
-    }
   }
   requestAnimationFrame(frame);
 }
