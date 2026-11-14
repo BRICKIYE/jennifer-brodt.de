@@ -52,40 +52,37 @@
     section { padding: var(--s10) clamp(24px, 4vw, 72px); border-bottom: 1px solid var(--line); scroll-margin-top: 0; }
     .sec-label { display: flex; justify-content: space-between; margin-bottom: var(--s7); }
 
-    /* Hero: Lavalampe füllt die Fläche, Text liegt darüber */
-    .hero { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden; background: #1a0040; color: #fff; border-bottom: 0; isolation: isolate; }
+    /* Hero: helle Lavalampe, Papier = Seitenhintergrund, dadurch kein Block */
+    .hero { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden; background: var(--bg); color: var(--ink); isolation: isolate; }
     .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: -2; }
-    .hero::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-      background: linear-gradient(90deg, rgba(26,0,64,.55), rgba(26,0,64,0) 70%); }
+
     /* Punktschrift: jeder Buchstabe hat eine eigene Punktgröße (Achse wght), siehe assets/dot-type.js */
     @font-face { font-family: "Bitcount"; src: url("{{ '/fonts/BitcountPropSingle-Variable.ttf' | relative_url }}") format("truetype"); font-weight: 100 900; font-display: swap; }
-    .hero h1 { font-family: "Bitcount", var(--mono); font-weight: 400; font-size: clamp(38px, 5vw, 80px); line-height: 1.04; letter-spacing: 0; max-width: 13ch; text-shadow: 0 2px 24px rgba(26,0,64,.45); }
+    .hero h1 { font-family: "Bitcount", var(--mono); font-weight: 400; font-size: clamp(38px, 5vw, 80px); line-height: 1.04; letter-spacing: 0; max-width: 13ch; text-shadow: 0 0 18px var(--bg), 0 0 6px var(--bg); }
     .hero h1 .w { display: inline-block; white-space: nowrap; }
     .hero h1 .ch { display: inline-block; font-variation-settings: "wght" var(--w, 900); transition: font-variation-settings .25s cubic-bezier(.4,0,.2,1); }
-    .hero .down { position: absolute; left: clamp(24px, 4vw, 72px); bottom: var(--s6); display: inline-flex; align-items: center; gap: var(--s3); color: rgba(255,255,255,.8); }
-    .hero .down i { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.14); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: grid; place-items: center; font-style: normal; color: #fff; animation: bob 2s ease-in-out infinite; }
+    .hero .down { position: absolute; left: clamp(24px, 4vw, 72px); bottom: var(--s6); display: inline-flex; align-items: center; gap: var(--s3); color: var(--ink-2); }
+    .hero .down i { width: 36px; height: 36px; border-radius: 50%; background: var(--pink-soft); display: grid; place-items: center; font-style: normal; color: var(--pink); animation: bob 2s ease-in-out infinite; }
     @keyframes bob { 50% { transform: translateY(5px); } }
 
-    /* Über mich: dunkel, pinker Text (nach deinem Entwurf „Who I am“) */
-    .about-sec { background: #000; color: var(--about-pink); border-bottom: 0; --about-pink: #f58ce8; }
-    .about-sec .sec-label { color: rgba(255,255,255,.4); }
-    .about { display: grid; grid-template-columns: clamp(160px, 24%, 260px) minmax(0, 1fr); gap: var(--s7); align-items: start; }
-    .about figure { position: sticky; top: var(--s9); }
-    .about img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; filter: grayscale(1) contrast(1.05); display: block; }
-    .about .text { font-size: clamp(20px, 1.7vw, 26px); line-height: 1.2; letter-spacing: -.02em; font-weight: 500; max-width: 34ch; }
-    .about .text p + p, .about .more p, .about .sign { margin-top: 1.2em; }
-    .about .kopf { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 2.3em; line-height: .9; letter-spacing: -.02em; margin-right: .12em; }
-    .about .kopf .weiss { color: #fff; }
-    .about .sign { color: #fff; }
-    .about em { font-style: normal; color: var(--about-pink); }
-    .about details summary { list-style: none; cursor: pointer; margin-top: var(--s6); display: inline-flex; align-items: center; gap: var(--s2); color: rgba(255,255,255,.7); }
+    /* Über mich: gleicher heller Stil wie der Rest, Platzhalter statt Foto */
+    .about { display: grid; grid-template-columns: clamp(120px, 16%, 180px) minmax(0, 1fr); gap: var(--s6); align-items: start; }
+    .about .ph { position: sticky; top: var(--s9); aspect-ratio: 4 / 5; border: 1px dashed var(--line); display: grid; place-items: center; text-align: center; padding: var(--s3); color: var(--ink-3); }
+    .about h2 { font-size: clamp(36px, 4vw, 60px); line-height: 1; letter-spacing: -.04em; font-weight: 500; margin-bottom: var(--s6); }
+    .about h2 .accent { color: var(--pink); font-size: 1.08em; }
+    .about .text { max-width: 42ch; }
+    .about .text p { font-size: clamp(19px, 1.55vw, 24px); line-height: 1.3; letter-spacing: -.02em; }
+    .about .text p + p, .about .more p { margin-top: var(--s5); }
+    .about .sign { margin-top: var(--s7); padding-top: var(--s5); border-top: 1px solid var(--line); color: var(--ink-2); }
+    .about .sign em { font-family: var(--serif); font-style: italic; color: var(--pink); font-size: 1.1em; }
+    .about details { display: flex; flex-direction: column; }
+    .about details summary { list-style: none; cursor: pointer; margin-top: var(--s5); color: var(--ink-2); display: inline-flex; gap: var(--s2); }
     .about details summary::-webkit-details-marker { display: none; }
-    .about details summary:hover { color: #fff; }
+    .about details summary:hover { color: var(--pink); }
     .about details summary .zu { display: none; }
     .about details[open] summary .auf { display: none; }
     .about details[open] summary .zu { display: inline; }
     .about details[open] summary { order: 2; }
-    .about details { display: flex; flex-direction: column; }
 
     /* Sprachumschalter */
     .lang { display: inline-flex; gap: var(--s1); }
@@ -172,14 +169,14 @@
       .entry { flex: 0 0 78%; max-width: 300px; border-top: 0; border-left: 1px solid var(--line); padding: 0 var(--s4); scroll-snap-align: start; }
       .rail-toggle { display: none; }
       .about { grid-template-columns: 1fr; }
-      .about figure { position: static; max-width: 200px; }
+      .about .ph { position: static; max-width: 160px; }
       .mobilebar .lang { order: -1; margin-right: var(--s2); }
       .mobilebar .name { order: -2; }
       section { padding-block: var(--s9); }
     }
     @media (min-width: 1081px) { .right .rail-head { display: none; } }
     /* Auf schmalen Handys fließt der Über-mich-Text, statt an festen Stellen umzubrechen */
-    @media (max-width: 600px) { .about .text br { display: none; } .about .text { font-size: 20px; } }
+    @media (max-width: 600px) { .about .text br { display: none; } .about .text p { font-size: 20px; } }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .hero .down i { animation: none; } }
   </style>
 </head>
@@ -223,13 +220,14 @@
 
       <div class="mobile-rail-slot"></div>
 
-      <section id="about" class="about-sec">
-        <div class="sec-label label"><span>{{ t.about_label }}</span><span>{{ t.about_ort }}</span></div>
+      <section id="about">
+        <div class="sec-label label faint"><span>{{ t.about_label }}</span><span>{{ t.about_ort }}</span></div>
         <div class="about">
-          <figure><img src="{{ '/bilder/portrait-sw.jpg' | relative_url }}" alt="{{ t.portrait_alt }}" loading="lazy"></figure>
+          <div class="ph label">{{ t.foto_platzhalter }}</div>
           <div class="text">
+            <h2>{{ t.about_kopf_weiss }} <span class="accent">{{ t.about_kopf_pink }}</span></h2>
             {%- for absatz in t.about_kurz %}
-            <p>{% if forloop.first %}<span class="kopf"><span class="weiss">{{ t.about_kopf_weiss }}</span> {{ t.about_kopf_pink }}</span> {% endif %}{{ absatz }}</p>
+            <p>{{ absatz }}</p>
             {%- endfor %}
             <details class="more">
               <summary class="label"><span class="auf">+ {{ t.about_weiter }}</span><span class="zu">− {{ t.about_weniger }}</span></summary>

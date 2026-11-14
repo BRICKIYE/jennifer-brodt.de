@@ -136,14 +136,15 @@ const SETTINGS = { dot: 10, goo: .6, speed: 1 };
       float h = max(k - abs(a - b), 0.) / k;
       return min(a, b) - h * h * k * .25;
     }
-    // Farbe einer Bubble: wie am Anfang (Pink bis Orange aus der Szene), nach hinten kühler und etwas dunkler
+    // Helle Version: Papier = Seitenhintergrund. Bubbles pink bis orange, nach hinten blasser und kühler (wie im Dunst)
+    const vec3 PAPER = vec3(.984, .980, .969);
     vec3 bubbleColor(vec3 c, float gDepth){
       float depth = smoothstep(.3, .62, gDepth);
-      vec3 bc = c / max(max(c.r, max(c.g, c.b)), .001);        // reine Farbe, unabhängig von der Beleuchtung
-      bc = mix(bc, c * 1.25 + .04, .45);
-      vec3 cool = vec3(.52, .22, 1.);                            // Violett-Blau, wie durch die Flüssigkeit gesehen
-      bc = mix(bc, cool * max(max(bc.r, bc.g), bc.b), depth * .55);
-      return bc * mix(1.1, .78, depth);
+      vec3 bc = c / max(max(c.r, max(c.g, c.b)), .001);
+      bc = mix(bc, c * 1.25 + .04, .35);
+      vec3 cool = vec3(.55, .3, 1.);
+      bc = mix(bc, cool * max(max(bc.r, bc.g), bc.b), depth * .5);
+      return mix(bc, PAPER, .12 + depth * .5);
     }
     void main(){
       vec3 src = texture(tex, uv).rgb;
@@ -163,12 +164,13 @@ const SETTINGS = { dot: 10, goo: .6, speed: 1 };
         float isBlob = step(g.a, .985);                         // Szene sagt direkt: Ist hier eine Bubble?
         float luma = dot(vec3(.2126, .7152, .0722), c);
         // Bubbles: mittlere bis große Punkte, die nicht ganz zusammenlaufen → Raster bleibt sichtbar
-        float rl = mix(luma, .32 + .5 * luma, isBlob);
+        float rl = mix(luma, .24 + .45 * luma, isBlob);            // etwas kleinere Punkte → luftiger auf hellem Grund
         float radius = pow(rl, .8) * pixelSize * .95 + pixelSize * .06;
         float sd = length(px - center) - radius;
-        minDist = smin(minDist, sd, mix(k, k * .45, isBlob));
         vec3 cc = mix(c * 1.25 + .04, bubbleColor(c, g.a), isBlob);
-        float w = exp(-max(sd, 0.) / pixelSize * 3.);
+        sd = mix(1e3, sd, isBlob);                               // Flüssigkeit bleibt leer (helles Papier)
+        minDist = smin(minDist, sd, k * .45);
+        float w = exp(-max(sd, 0.) / pixelSize * 3.) * isBlob;
         dotCol += cc * w; wsum += w;
       }
       vec3 ink = dotCol / max(wsum, 1e-4);
@@ -177,8 +179,7 @@ const SETTINGS = { dot: 10, goo: .6, speed: 1 };
       // Zwischen den Punkten: in der Flüssigkeit dunkles Violett, in einer Bubble eine dunkle Version ihrer Farbe → deckend
       vec4 gHere = texture(gbuf, uv);
       float here = step(gHere.a, .985);
-      vec3 paper = vec3(.09, .02, .2);
-      vec3 under = mix(paper, bubbleColor(texture(tex, uv).rgb, gHere.a) * .42, here);
+      vec3 under = mix(PAPER, mix(PAPER, bubbleColor(texture(tex, uv).rgb, gHere.a), .18), here);
       o = vec4(mix(under, ink, shape), 1.);
     }`;
 
@@ -247,7 +248,7 @@ const SETTINGS = { dot: 10, goo: .6, speed: 1 };
   // Ein Fenster = eigene Zeichenfläche mit eigenem Grafik-Kontext
   function makeView(canvas, kind) {
     const gl = canvas.getContext("webgl2", { antialias: false, alpha: false });
-    if (!gl) { canvas.parentElement.style.background = "linear-gradient(#390099, #ff00a8)"; return null; }
+    if (!gl) { canvas.parentElement.style.background = "linear-gradient(#fbfaf7, #ffe1f3)"; return null; }
     const floatOK = !!gl.getExtension("EXT_color_buffer_float");
     const sh = (t, c) => { const s = gl.createShader(t); gl.shaderSource(s, c); gl.compileShader(s);
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
