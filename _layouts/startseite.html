@@ -37,7 +37,7 @@
         <h2 class="sr-only">{{ t.about_kopf_weiss }} {{ t.about_kopf_pink }}</h2>
         {%- for absatz in t.about_kurz %}
         <!-- „ich bin" ragt links aus dem ersten Absatz heraus; darunter landet der gelbe Balken -->
-        <p>{% if forloop.first %}<span class="hang">{{ t.about_kopf_pink }}</span> {% endif %}{{ absatz }}</p>
+        <p>{% if forloop.first %}<span class="hang">{{ t.about_kopf_pink }}</span>{% endif %}{{ absatz }}</p>
         {%- endfor %}
 <a class="more-link label" href="{{ t.about_url | relative_url }}">{{ t.about_link }} →</a>
         <p class="sign">{{ t.about_signatur }}</p>
@@ -76,7 +76,7 @@
 
       <section id="skills" class="skills">
         <div class="sec-label label faint"><span>{{ t.skills_label }}</span><span>{{ t.skills_rechts }}</span></div>
-        <h2>{{ t.skills_titel }}</h2>
+        <h2>{{ t.skills_titel | replace: '<em>', '<span class="accent">' | replace: '</em>', '</span>' }}</h2>
         <p class="sub">{{ t.skills_sub }}</p>
         <div class="skill-list">
           {%- for s in t.skills %}
@@ -91,7 +91,7 @@
 
       <section id="work" class="work">
         <div class="head">
-          <div><div class="label faint" style="margin-bottom:12px">{{ t.work_label }}</div><h2>{{ t.work_titel }}</h2></div>
+          <div><div class="label faint" style="margin-bottom:12px">{{ t.work_label }}</div><h2>{{ t.work_titel | replace: '<em>', '<span class="accent">' | replace: '</em>', '</span>' }}</h2></div>
           <div class="arrows"><button aria-label="{{ t.zurueck }}" id="prev">←</button><button aria-label="{{ t.weiter }}" id="next">→</button></div>
         </div>
         <div class="track" id="track">
@@ -107,7 +107,7 @@
 
       <section id="contact" class="contact">
         <div class="sec-label label faint"><span>{{ t.contact_label }}</span><span>{{ t.contact_rechts }}</span></div>
-        <h2>{{ t.contact_titel }}</h2>
+        <h2>{{ t.contact_titel | replace: '<em>', '<span class="accent">' | replace: '</em>', '</span>' }}</h2>
         <a class="mail" href="mailto:hallo@jennifer-brodt.de">hallo@jennifer-brodt.de</a>
         <p class="closing">{{ t.contact_schluss | replace: '<em>', '<span class="accent">' | replace: '</em>', '</span>' }}</p>
       </section>

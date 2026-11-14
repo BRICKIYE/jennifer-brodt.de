@@ -1,6 +1,6 @@
 # Alle Texte der Startseite, einmal auf Deutsch (de) und einmal auf Englisch (en).
 # Hier änderst du Wörter, ohne ins HTML zu müssen. Die Struktur ist in beiden Sprachen gleich.
-# Kleine HTML-Zeichen sind erlaubt: <br> = Zeilenumbruch, <em> = pinke kursive Hervorhebung.
+# Kleine HTML-Zeichen sind erlaubt: <br> = Zeilenumbruch, <em> = kursive Serifenschrift (die Akzentschrift der Seite, z. B. in Überschriften).
 
 de:
   lang_name: Deutsch
@@ -33,7 +33,7 @@ de:
 
   skills_label: 02 / Können
   skills_rechts: Disziplinen
-  skills_titel: Was ich mache
+  skills_titel: Was ich <em>mache</em>
   skills_sub: Bilder, Marken und Geschichten.
   skills:
     - name: Fotografie & Bildbearbeitung
@@ -50,7 +50,7 @@ de:
       punkte: ["App- und Web-Konzepte, z. B. eduarto", Figma und Framer]
 
   work_label: 03 / Arbeiten
-  work_titel: Ausgewählte Arbeiten
+  work_titel: Ausgewählte <em>Arbeiten</em>
   zurueck: Zurück
   weiter: Weiter
   bald: Bald
@@ -65,7 +65,7 @@ de:
 
   contact_label: 04 / Kontakt
   contact_rechts: Antwort meist innerhalb von 2 Tagen
-  contact_titel: Lass uns zusammenarbeiten
+  contact_titel: Lass uns <em>zusammenarbeiten</em>
   contact_schluss: Ideen sind nicht abstrakt. Sie sind <em>baubar.</em>
   impressum: Impressum
 
@@ -106,7 +106,7 @@ en:
 
   skills_label: 02 / Skills
   skills_rechts: Disciplines
-  skills_titel: What I do
+  skills_titel: What I <em>do</em>
   skills_sub: Images, brands and stories.
   skills:
     - name: Photography & Retouching
@@ -123,7 +123,7 @@ en:
       punkte: ["App and web concepts, e.g. eduarto", Figma and Framer]
 
   work_label: 03 / Work
-  work_titel: Selected Work
+  work_titel: Selected <em>Work</em>
   zurueck: Previous
   weiter: Next
   bald: Soon
@@ -138,7 +138,7 @@ en:
 
   contact_label: 04 / Contact
   contact_rechts: Usually replies within 2 days
-  contact_titel: Let’s work together
+  contact_titel: Let’s work <em>together</em>
   contact_schluss: Ideas are not abstract. They are <em>buildable.</em>
   impressum: Legal notice
 

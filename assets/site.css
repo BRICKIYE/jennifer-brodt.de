@@ -105,10 +105,14 @@ section { padding: var(--s10) clamp(24px, 4vw, 72px); border-bottom: 1px solid v
 @media (min-width: 1081px) {
   .band .about { grid-template-columns: 1fr 1fr; gap: 0; }
   .band .portrait { width: min(36vw, 68vh); justify-self: center; }
-  .band .text { padding-left: 7.5em; max-width: none; }    /* Platz für das herausragende „ich bin" */
+  /* „ich bin" ragt links heraus und steht trotzdem in derselben Zeile wie der Text → gleiche Grundlinie.
+     --hang = Breite des herausragenden Stücks. */
+  .band .text { --hang: calc(5.4 * clamp(19px, 1.55vw, 24px)); max-width: none; }   /* 5.4 Schriftgrößen des Absatzes, als feste Länge */
+  .band .text p, .band .text .more-link { margin-left: var(--hang); }
   .band .text p { max-width: 24em; }
-  .band .text p:first-of-type { position: relative; }
-  .band .text .hang { position: absolute; right: 100%; top: 0; margin: 0 .25em 0 0; white-space: nowrap; line-height: .867; }   /* .867 = gleiche Zeilenhöhe wie die erste Textzeile → gleiche Grundlinie */
+  .band .text .sign { margin-left: 0; padding-left: var(--hang); max-width: none; }
+  .band .text p:first-of-type { text-indent: calc(-1 * var(--hang)); }
+  .band .text .hang { display: inline-block; width: var(--hang); margin: 0; text-indent: 0; text-align: right; padding-right: .22em; box-sizing: border-box; white-space: nowrap; line-height: 0; }
 }
 .band.live .about { text-shadow: 0 1px 22px rgba(0,0,0,.3); }
 .band.arrive > :not(canvas) { animation: arrive .6s ease both; }
@@ -139,6 +143,7 @@ section { padding: var(--s10) clamp(24px, 4vw, 72px); border-bottom: 1px solid v
 .left .top { display: flex; justify-content: space-between; align-items: start; gap: var(--s3); }
 
 /* Fähigkeiten: aufklappbare Liste */
+h2 .accent { font-size: 1.1em; }   /* Akzentschrift in Überschriften: wirkt sonst etwas kleiner als die Grundschrift */
 .skills h2, .work h2, .contact h2 { font-size: clamp(28px, 2.8vw, 40px); line-height: 1.08; letter-spacing: -.03em; font-weight: 500; }
 .skills .sub { font-size: clamp(20px, 1.8vw, 26px); color: var(--ink-2); margin-top: var(--s2); letter-spacing: -.02em; }
 .skill-list { margin-top: var(--s7); border-top: 1px solid var(--line); }
