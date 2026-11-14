@@ -45,6 +45,9 @@
         <a class="active" href="#top">{{ t.nav.about }}</a><a href="{{ home | relative_url }}#work">{{ t.nav.work }}</a><a href="{{ home | relative_url }}#contact">{{ t.nav.contact }}</a>
       </nav>
 
+      <!-- Lavalampe als Kopfband (assets/lava-hero.js, hier ohne Zoom) -->
+      <div class="lava-band" data-zoom-to="none"><canvas data-lava aria-hidden="true"></canvas></div>
+
       <!-- Kopf -->
       <section class="cv-head">
         <div class="sec-label label faint"><a href="{{ home | relative_url }}">{{ cv.zurueck }}</a><span>{{ cv.ort }}</span></div>
@@ -125,5 +128,6 @@
       <footer class="label faint"><span>© {{ site.time | date: "%Y" }} Jennifer Brodt</span><a href="#">{{ t.impressum }}</a></footer>
     </main>
   </div>
+  <script src="{{ '/assets/lava-hero.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 </body>
 </html>

@@ -95,13 +95,19 @@ section { padding: var(--s10) clamp(24px, 4vw, 72px); border-bottom: 1px solid v
 .stage-cap { position: absolute; left: var(--s6); bottom: var(--s6); color: #fff; display: grid; gap: var(--s2); opacity: 0; text-shadow: 0 1px 24px rgba(0,0,0,.45); }
 .stage-cap strong { font-size: clamp(36px, 5vw, 76px); font-weight: 500; letter-spacing: -.04em; line-height: 1; }
 /* Testvariante „marker": ein neongelber Strich wandert von Station zu Station (assets/neon-marker.js) */
-.marker { position: fixed; top: 0; left: 0; z-index: 5; background: var(--neon); pointer-events: none; transform-origin: center; will-change: transform, width, height; border-radius: 2px; }
+.marker { position: fixed; top: 0; left: 0; z-index: 5; background: var(--neon); pointer-events: none; transform-origin: center; will-change: transform, width, height; }
 .marker.ink { mix-blend-mode: multiply; }
-/* In dieser Variante gibt es keinen Zoom: Der Balken deckt den Bildschirm zu, „Über mich" ist hell wie der Rest der Seite */
-.v-marker .hero h1, .v-marker .hero-top, .v-marker .hero .down, .v-marker .hero::after { opacity: 1; }
-.v-marker .hero h1 { transform: none; }
-.v-marker .hero::before { display: none; }
-.v-marker .band { background: var(--bg); --ink: #111113; --pink: #ff00a8; }
+/* Marker-Variante: heller, ruhiger Hero ohne Lavalampe. „Über mich" wird durch den Balken gelb (er liegt wie Textmarker über allem) */
+.v-marker .hero { background: var(--bg); color: var(--ink); }
+.v-marker .hero::before, .v-marker .hero::after { display: none; }
+.v-marker .hero h1, .v-marker .hero-top, .v-marker .hero .down { opacity: 1; }
+.v-marker .hero h1 { transform: none; color: var(--ink); font-size: clamp(36px, 4.6vw, 76px); max-width: 18ch; }
+.v-marker .hero h1 .mk-group { display: inline-block; white-space: nowrap; }
+.v-marker .hero-top .name span, .v-marker .hero .lang a, .v-marker .hero .down { color: var(--ink-2); }
+.v-marker .hero .lang a[aria-current] { background: var(--ink); color: var(--bg); }
+.v-marker .hero .lang a:not([aria-current]):hover { color: var(--ink); }
+.v-marker .hero .down i { background: rgba(0,0,0,.07); color: var(--ink); }
+.v-marker .band { background: var(--bg); --ink: #111113; --pink: #111113; }
 .about .more-link { display: inline-block; margin-top: var(--s5); color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 2px; }
 .about .more-link:hover { color: var(--pink); border-color: var(--pink); }
 .about details { display: flex; flex-direction: column; }
