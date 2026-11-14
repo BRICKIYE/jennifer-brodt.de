@@ -4,7 +4,7 @@
    Abstände: 4er-Raster · Schriften: Instrument Sans, Instrument Serif kursiv (Akzent), JetBrains Mono (Labels) */
 :root {
   --ink: #111113; --ink-2: #5d5d66; --ink-3: #9a9aa3; --line: #e6e4e0;
-  --bg: #fbfaf7; --rail: #f4f2ed; --pink: #ff00a8; --neon: #d4ff3a; --pink-soft: #ffe1f3; --blue: #0033ff;
+  --bg: #fbfaf7; --rail: #f4f2ed; --pink: #ff00a8; --neon: #ffe500; --pink-soft: #ffe1f3; --blue: #0033ff;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px; --s10: 128px;
   --left: clamp(220px, 22vw, 340px); --right: clamp(240px, 21vw, 320px);
   --sans: "Instrument Sans", system-ui, sans-serif; --serif: "Instrument Serif", Georgia, serif; --mono: "JetBrains Mono", ui-monospace, monospace;
