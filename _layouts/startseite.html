@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 </head>
-<body>
+<body{% if page.variante %} class="v-{{ page.variante }}"{% endif %}>
   {%- capture de_url %}{{ page.url_de | relative_url }}{% endcapture -%}
   {%- capture en_url %}{{ page.url_en | relative_url }}{% endcapture -%}
   {%- capture sprachen -%}

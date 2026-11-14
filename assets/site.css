@@ -97,6 +97,11 @@ section { padding: var(--s10) clamp(24px, 4vw, 72px); border-bottom: 1px solid v
 /* Testvariante „marker": ein neongelber Strich wandert von Station zu Station (assets/neon-marker.js) */
 .marker { position: fixed; top: 0; left: 0; z-index: 5; background: var(--neon); pointer-events: none; transform-origin: center; will-change: transform, width, height; border-radius: 2px; }
 .marker.ink { mix-blend-mode: multiply; }
+/* In dieser Variante gibt es keinen Zoom: Der Balken deckt den Bildschirm zu, „Über mich" ist hell wie der Rest der Seite */
+.v-marker .hero h1, .v-marker .hero-top, .v-marker .hero .down, .v-marker .hero::after { opacity: 1; }
+.v-marker .hero h1 { transform: none; }
+.v-marker .hero::before { display: none; }
+.v-marker .band { background: var(--bg); --ink: #111113; --pink: #ff00a8; }
 .about .more-link { display: inline-block; margin-top: var(--s5); color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 2px; }
 .about .more-link:hover { color: var(--pink); border-color: var(--pink); }
 .about details { display: flex; flex-direction: column; }

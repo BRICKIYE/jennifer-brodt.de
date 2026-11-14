@@ -495,12 +495,14 @@ function frame(now) {
     const f = focus || [W / 2, H / 2];
     // Zoom wächst exponentiell: am Ende ist ein einzelner Punkt größer als der Bildschirm
     const maxZoom = Math.hypot(W, H) / (cell * .22);
-    const zoom = Math.exp(Math.pow(p, ZOOM.ease) * Math.log(maxZoom));
+    // Variante „marker": kein Zoom in die Lampe, der gelbe Balken übernimmt den Übergang (assets/neon-marker.js)
+    const noZoom = document.body.classList.contains("v-marker");
+    const zoom = noZoom ? 1 : Math.exp(Math.pow(p, ZOOM.ease) * Math.log(maxZoom));
 
     view.render((gl, prog, U) => {
       gl.uniform2f(U(prog, "resolution"), W, H);
       gl.uniform1f(U(prog, "pixelSize"), cell);
-      gl.uniform1f(U(prog, "gooeyness"), SETTINGS.goo * (1 - p));     // beim Zoomen verschmelzen die Punkte weniger → klare runde Punkte
+      gl.uniform1f(U(prog, "gooeyness"), SETTINGS.goo * (noZoom ? 1 : 1 - p));     // beim Zoomen verschmelzen die Punkte weniger → klare runde Punkte
       gl.uniform1f(U(prog, "enabled"), 1);
       gl.uniform2f(U(prog, "focus"), f[0], f[1]);
       gl.uniform1f(U(prog, "zoom"), zoom);

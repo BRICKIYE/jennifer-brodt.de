@@ -9,6 +9,7 @@
     spin: 18,     // Drehung unterwegs, in Grad
     rest: .3,     // wie lange der Strich an einer Station ruht (0 = gar nicht, .45 = lange)
     glide: .16,   // Nachgleiten: 1 = sofort, kleiner = weicher
+    cover: .72,   // nach welchem Anteil des Übergangs der Bildschirm ganz gelb ist
   };
 
   // Rechteck um den Text eines Elements (nicht um die ganze Zeile)
@@ -35,7 +36,9 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const ease = t => t * t * (3 - 2 * t);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let cur = null;
+  let cur = null, lastP = 0;
+
+  const shrinking = () => cur && cur.h > innerHeight * .5;   // zieht sich gerade von der Fläche zum Strich zusammen
 
   function frame() {
     const vh = innerHeight, y = scrollY;
@@ -45,16 +48,26 @@
     while (i < stations.length - 2 && y >= at(stations[i + 1])) i++;
     const a = stations[i], b = stations[i + 1], a0 = at(a), b0 = at(b);
     let f = clamp((y - a0) / Math.max(1, b0 - a0));
-    if (i === 0) f = Math.max(f, parseFloat(hero.style.getPropertyValue("--p")) || 0);  // der Zoom nimmt den Strich mit
+    if (i === 0) f = y > 0 ? 1 : 0;   // zwischen Hero und „Über mich" gibt es keinen Zwischenstand: Der Übergang läuft von selbst
     f = ease(clamp((f - M.rest) / (1 - 2 * M.rest)));
 
     const ra = a.rect(), rb = b.rect();
-    const goal = {
+    let goal = {
       x: lerp(ra.x, rb.x, f), y: lerp(ra.y, rb.y, f), w: lerp(ra.w, rb.w, f), h: lerp(ra.h, rb.h, f),
       rot: lerp(a.rot, b.rot, f) + Math.sin(f * Math.PI) * M.spin,
     };
+    // Übergang vom Hero: Der Strich wird zur Fläche und deckt den ganzen Bildschirm zu.
+    // Danach springt die Seite zum nächsten Bereich und er zieht sich dort wieder zum Strich zusammen.
+    const p = parseFloat(hero.style.getPropertyValue("--p")) || 0;
+    if (p > 0) {
+      const c = ease(clamp(p / M.cover)), vw = innerWidth, r0 = stations[0].rect();
+      goal = { x: lerp(r0.x, -vw * .15, c), y: lerp(r0.y, -vh * .15, c), w: lerp(r0.w, vw * 1.3, c), h: lerp(r0.h, vh * 1.3, c),
+               rot: lerp(stations[0].rot, 0, c) - Math.sin(c * Math.PI) * 10 };
+      if (p > .98 && lastP < .5) cur = goal;   // beim Zurückscrollen: sofort zudecken, dann aufziehen
+    }
+    lastP = p;
     if (!cur || still) cur = goal;
-    else for (const k in goal) cur[k] += (goal[k] - cur[k]) * (k === "y" ? Math.max(M.glide, .5) : M.glide);  // senkrecht fast direkt, sonst hinkt er dem Scrollen hinterher
+    else for (const k in goal) cur[k] += (goal[k] - cur[k]) * (k === "y" && !p && !shrinking() ? Math.max(M.glide, .5) : M.glide);  // senkrecht fast direkt, sonst hinkt er dem Scrollen hinterher
     bar.classList.toggle("ink", !!(f > .5 ? b.ink : a.ink));
     bar.style.width = cur.w + "px"; bar.style.height = cur.h + "px";
     bar.style.transform = `translate(${cur.x}px, ${cur.y}px) rotate(${cur.rot}deg)`;
