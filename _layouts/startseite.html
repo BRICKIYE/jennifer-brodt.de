@@ -74,7 +74,7 @@
 
       <section id="skills" class="skills">
         <div class="sec-label label faint"><span>{{ t.skills_label }}</span><span>{{ t.skills_rechts }}</span></div>
-        <h2>{{ t.skills_titel }}</h2>
+        <h2>{{ t.skills_titel }}<span class="landing-dot" data-dot-target aria-hidden="true"></span></h2>
         <p class="sub">{{ t.skills_sub }}</p>
         <div class="skill-list">
           {%- for s in t.skills %}
@@ -134,6 +134,7 @@
 
   <script src="{{ '/assets/lava-hero.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
   <script src="{{ '/assets/dot-type.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+  <script src="{{ '/assets/punkt-wandert.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
   <script>
     // Aktiven Bereich in der Navigation markieren
     const links = [...document.querySelectorAll('.nav a, .mobilebar a')];

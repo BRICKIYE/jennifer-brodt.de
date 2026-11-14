@@ -81,6 +81,11 @@ section { padding: var(--s10) clamp(24px, 4vw, 72px); border-bottom: 1px solid v
 .band { background: var(--zoom-color, #e6149b); --ink: var(--zoom-ink, #fff); --ink-2: color-mix(in srgb, var(--ink) 78%, transparent); --ink-3: color-mix(in srgb, var(--ink) 55%, transparent);
   --line: color-mix(in srgb, var(--ink) 28%, transparent); --pink: var(--ink); color: var(--ink); border-bottom: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-inline: var(--s6); }
 .band .about { max-width: 1100px; }
+/* Der wandernde Punkt: Tropfen aus der Farbfläche (assets/punkt-wandert.js), landet neben der nächsten Überschrift */
+.band { position: relative; z-index: 2; }
+.drop { position: fixed; top: 0; left: 0; z-index: 1; border-radius: 50%; background: var(--zoom-color, var(--pink)); pointer-events: none; opacity: 0; will-change: transform, width, height; }
+.landing-dot { display: inline-block; width: .2em; height: .2em; border-radius: 50%; background: var(--zoom-color, var(--pink)); margin-left: .1em; opacity: 0; }
+.landing-dot.landed { opacity: 1; }
 .about .more-link { display: inline-block; margin-top: var(--s5); color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 2px; }
 .about .more-link:hover { color: var(--pink); border-color: var(--pink); }
 .about details { display: flex; flex-direction: column; }
