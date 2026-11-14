@@ -155,7 +155,7 @@ document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
   const HALFTONE = `#version 300 es
     precision highp float;
     in vec2 uv; out vec4 o;
-    uniform sampler2D tex, gbuf; uniform vec2 resolution, focus, anchor; uniform float pixelSize, gooeyness, enabled, zoom, fade, blur;
+    uniform sampler2D tex, gbuf; uniform vec2 resolution, focus, anchor; uniform float pixelSize, gooeyness, enabled, zoom, fade, blur, blurLod;
     float smin(float a, float b, float k){
       if (k <= .001) return min(a, b);
       float h = max(k - abs(a - b), 0.) / k;
@@ -171,7 +171,7 @@ document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
       return bc * mix(1.1, .78, depth);
     }
     void main(){
-      vec3 src = texture(tex, uv).rgb;
+      vec3 src = textureLod(tex, uv, 0.).rgb;
       if (enabled < .5) { o = vec4(src, 1.); return; }
       vec2 px = focus + (uv * resolution - anchor) / zoom;      // Zoom ins Raster: der Fokuspunkt landet auf dem Bildschirm bei „anchor“
       vec2 zuv = px / resolution;
@@ -184,7 +184,7 @@ document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
         if (mod(cell.x + cell.y, 2.) > .5) continue;           // Schachbrett-Raster
         vec2 center = (cell + .5) * pixelSize;
         vec2 cuv = center / resolution;
-        vec3 c = texture(tex, cuv).rgb;
+        vec3 c = textureLod(tex, cuv, 0.).rgb;
         vec4 g = texture(gbuf, cuv);
         float isBlob = step(g.a, .985);                         // Szene sagt direkt: Ist hier eine Bubble?
         float luma = dot(vec3(.2126, .7152, .0722), c);
@@ -204,17 +204,18 @@ document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
       vec4 gHere = texture(gbuf, zuv);
       float here = step(gHere.a, .985);
       vec3 paper = ${C.paper};
-      vec3 under = mix(paper, bubbleColor(texture(tex, zuv).rgb, gHere.a) * .42, here);
+      vec3 under = mix(paper, bubbleColor(textureLod(tex, zuv, 0.).rgb, gHere.a) * .42, here);
       vec3 halftone = mix(under, ink, shape);
       // Beim Zoomen blendet das Raster aus: übrig bleibt die Lampe selbst, nah und weichgezeichnet (nur noch Verläufe)
       vec3 soft = vec3(0.);
       if (fade > 0.) {
         vec2 asp = vec2(resolution.y / resolution.x, 1.);
-        for (int i = 0; i < 20; i++) {
-          float a = float(i) * 2.39996, r = sqrt((float(i) + .5) / 20.) * blur;
-          soft += texture(tex, clamp(zuv + vec2(cos(a), sin(a)) * r * asp, .002, .998)).rgb;
+        // Weichzeichner: 24 Proben im Kreis, jede schon aus einer verkleinerten (vorgeglätteten) Fassung des Bildes → sehr weiche Verläufe
+        for (int i = 0; i < 24; i++) {
+          float a = float(i) * 2.39996, r = sqrt((float(i) + .5) / 24.) * blur;
+          soft += textureLod(tex, clamp(zuv + vec2(cos(a), sin(a)) * r * asp, .01, .99), blurLod).rgb;
         }
-        soft = soft / 20. * 1.12 + .02;
+        soft = soft / 24. * 1.12 + .02;
       }
       o = vec4(mix(halftone, soft, fade), 1.);
     }`;
@@ -296,11 +297,12 @@ document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     const U = (p, n) => gl.getUniformLocation(p, n);
-    const tex = (w, h, float) => {
+    const tex = (w, h, float, mip) => {
       const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
       if (float) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
       else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      if (mip) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }   // verkleinerte Fassungen für den Weichzeichner
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       return t;
     };
@@ -312,7 +314,7 @@ document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
       const q = kind === "moebius" ? (innerWidth < 800 ? .55 : .62) : (innerWidth < 800 ? .42 : .5);
       const w = Math.max(200, Math.round(canvas.clientWidth * q)), h = Math.max(200, Math.round(canvas.clientHeight * q));
       if (T) { gl.deleteTexture(T.color); gl.deleteTexture(T.g); gl.deleteFramebuffer(T.fb); }
-      const color = tex(w, h), g = tex(w, h, floatOK);
+      const color = tex(w, h, false, kind !== "moebius"), g = tex(w, h, floatOK);
       const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, color, 0);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, g, 0);
@@ -320,7 +322,7 @@ document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
       T = { color, g, fb, w, h };
     }
     resize();
-    const view = { canvas, visible: true, resize };
+    const view = { canvas, visible: true, resize, mips: false, get th() { return T.h; } };
     new IntersectionObserver(([e]) => { view.visible = e.isIntersecting; }).observe(canvas);
     view.render = (extra) => {
       // 1) Szene
@@ -330,6 +332,7 @@ document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
       gl.uniform1f(U(P.scene, "time"), simTime);
       gl.uniform4fv(U(P.scene, "B"), Bdata); gl.uniform4fv(U(P.scene, "S"), Sdata);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (view.mips) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.color); gl.generateMipmap(gl.TEXTURE_2D); }
       // 2) Filter
       gl.useProgram(P.post);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
@@ -416,8 +419,9 @@ new ResizeObserver(fit).observe(lavaCanvas);
    - Dann springt die Seite zum nächsten Bereich und die Lampe zieht dorthin um: Sie fließt hinter dem Inhalt weiter.
    Scrollt man von dort wieder hoch in den Hero, läuft dasselbe rückwärts.
    p = 0 (normale Ansicht mit Raster) bis 1 (nah und weich). */
-const ZOOM = { duration: 1.5, back: 1.1, ease: 1.1, depth: 4.5, blur: .028, slow: 1.4, hold: .8 };
-// duration/back: Sekunden vor/zurück · depth: wie nah (4.5 = 4,5-fach) · blur: Stärke der Weichzeichnung
+const ZOOM = { duration: 1.5, back: 1.1, ease: 1.1, depth: 2.4, blur: .16, slow: 1.4, hold: .8 };
+// duration/back: Sekunden vor/zurück · depth: wie nah (2.4 = 2,4-fach; weniger nah = mehr Farben im Bild)
+// blur: Stärke des Weichzeichners als Anteil der Bildhöhe (.16 = sehr weich, größer = noch weicher)
 // slow: Tempo der Lampe beim Zoomen · hold: Tempo danach hinter dem Text (1 = normal)
 const hero = lavaCanvas.parentElement;
 const nextSection = document.querySelector(hero.dataset.zoomTo || "#about");
@@ -519,6 +523,9 @@ function frame(now) {
     const ax = f[0] + (W / 2 - f[0]) * slide, ay = f[1] + (H / 2 - f[1]) * slide;
     const fd = Math.min(1, Math.max(0, (pv - .25) / .6)), fade = fd * fd * (3 - 2 * fd);
 
+    const blurUv = ZOOM.blur / zoom * fade;                   // Radius des Weichzeichners im Bild der Lampe
+    const blurLod = Math.max(0, Math.log2(Math.max(1e-6, blurUv * view.th / 3)));
+    view.mips = fade > 0;
     view.render((gl, prog, U) => {
       gl.uniform2f(U(prog, "resolution"), W, H);
       gl.uniform1f(U(prog, "pixelSize"), cell);
@@ -527,7 +534,7 @@ function frame(now) {
       gl.uniform2f(U(prog, "focus"), f[0], f[1]);
       gl.uniform2f(U(prog, "anchor"), ax, ay);
       gl.uniform1f(U(prog, "fade"), fade);
-      gl.uniform1f(U(prog, "blur"), ZOOM.blur / zoom * (.35 + .65 * fade));
+      gl.uniform1f(U(prog, "blur"), blurUv); gl.uniform1f(U(prog, "blurLod"), blurLod);
       gl.uniform1f(U(prog, "zoom"), zoom);
     });
   }
