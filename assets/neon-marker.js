@@ -75,7 +75,7 @@
         const snap = at >= 0 && cur ? { ...cur, y: cur.y + scrollY } : null;
         const to = stations[w].rect;
         tween = { from: () => snap ? { ...snap, y: snap.y - scrollY } : { ...to(), w: 0 }, to, rot0: snap ? cur.rot : stations[w].rot,
-                  start: now + (snap || still ? 0 : 350), dur: still ? 0 : M.move, inkFrom: at >= 0 && !!stations[at].ink };
+                  start: now + (snap || still ? 0 : 750), dur: still ? 0 : M.move, inkFrom: at >= 0 && !!stations[at].ink };
       } else tween = null;
       at = w;
     }
