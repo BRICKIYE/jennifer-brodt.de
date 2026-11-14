@@ -19,10 +19,8 @@
   <span class="lang label"><a href="{{ de_url }}" hreflang="de" {% if page.lang == 'de' %}aria-current="page"{% endif %}>DE</a><a href="{{ en_url }}" hreflang="en" {% if page.lang == 'en' %}aria-current="page"{% endif %}>EN</a></span>
   {%- endcapture -%}
   <!-- ═══ OBEN: Lavalampe über die volle Breite ═══ -->
-    <section class="hero" id="start">
-      {%- unless page.variante == 'marker' %}
+    <section class="hero" id="start"{% if page.variante == 'marker' %} data-zoom-to="none"{% endif %}>
       <canvas data-lava aria-hidden="true"></canvas>
-      {%- endunless %}
       <div class="hero-top"><span class="name">Jennifer Brodt<span>{{ t.beruf }}</span></span>{{ sprachen }}</div>
       <!-- Text und fette Wörter stehen in _data/texte.yml (hero, hero_fett) -->
       <h1 data-dot-type data-heavy="{{ t.hero_fett }}">{{ t.hero }}</h1>
@@ -144,9 +142,7 @@
     </aside>
   </div>
 
-  {%- unless page.variante == 'marker' %}
   <script src="{{ '/assets/lava-hero.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
-  {%- endunless %}
   <script src="{{ '/assets/dot-type.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
   {%- if page.variante == 'blob' %}
   <script src="{{ '/assets/blob-fenster.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>

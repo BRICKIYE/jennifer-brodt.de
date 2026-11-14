@@ -68,7 +68,7 @@
   function forward() {
     if (busy()) return;
     state = "forward"; jump(0);
-    go(full, M.grow, null, () => { jump(bandTop()); at = 1; state = "below"; });
+    go(full, M.grow, null, () => { jump(bandTop()); at = 1; state = "below"; band.classList.remove("arrive"); void band.offsetWidth; band.classList.add("arrive"); });
     tween.rot1 = 0; at = 1;
   }
   function backward() {
@@ -119,6 +119,10 @@
       if (t >= 1) { const d = tween.done; tween = null; if (d) d(); }
     } else { r = stations[at].rect(); rot = stations[at].rot; }
     cur = { ...r, rot };
+    const home = at === 0 && !tween;                       // ruht im Hero: der Balken hinter der Schrift ist zu sehen
+    h1.classList.toggle("lit", home);
+    bar.style.opacity = home ? 0 : 1;
+    bar.classList.toggle("ink", state === "below");        // im Hero deckend (dunkler Grund), danach wie Textmarker
     bar.style.width = r.w + "px"; bar.style.height = r.h + "px";
     bar.style.transform = `translate(${r.x}px, ${r.y}px) rotate(${rot}deg)`;
     requestAnimationFrame(frame);
