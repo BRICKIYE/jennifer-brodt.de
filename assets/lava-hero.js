@@ -11,13 +11,13 @@ const SETTINGS = { dot: 10, goo: .6, speed: 1 };
    Werte sind RGB von 0 bis 1. Neue Palette? Einfach einen weiteren Eintrag anlegen. */
 const PALETTES = {
   pink: {   // die ursprünglichen Farben: Violett → Pink → Orange
-    bg: "#1a0040", paper: "vec3(.09, .02, .2)",
+    bg: "#1a0040", fallback: "#e6149b", paper: "vec3(.09, .02, .2)",
     liquidLow: "vec3(.95, .22, .38)", liquidHigh: "vec3(.24, .02, .62)", liquidTop: "vec3(.02, .12, .7)",
     waxCool: "vec3(.62, 0., .58)", waxMid: "vec3(1., .03, .58)", waxHot: "vec3(1., .56, .12)",
     shine: "vec3(1., .86, .3)", far: "vec3(.52, .22, 1.)",
   },
   blau: {   // Lila → Blau → Türkis
-    bg: "#0a0826", paper: "vec3(.04, .03, .15)",
+    bg: "#0a0826", fallback: "#3a55f0", paper: "vec3(.04, .03, .15)",
     liquidLow: "vec3(.05, .32, .62)", liquidHigh: "vec3(.2, .05, .6)", liquidTop: "vec3(.03, .08, .55)",
     waxCool: "vec3(.5, .12, .95)", waxMid: "vec3(.12, .38, 1.)", waxHot: "vec3(.1, .95, .88)",
     shine: "vec3(.75, 1., .96)", far: "vec3(.42, .2, .95)",
@@ -28,6 +28,8 @@ const wanted = new URLSearchParams(location.search).get("farbe");
 const names = Object.keys(PALETTES);
 const C = PALETTES[wanted] || PALETTES[names[Math.floor(Math.random() * names.length)]];
 lavaCanvas.parentElement.style.setProperty("--hero-bg", C.bg);
+document.documentElement.style.setProperty("--zoom-color", C.fallback);
+document.documentElement.style.setProperty("--zoom-ink", "#ffffff");
   /* ═══════════ Lavalampe von innen: zwei Filter, eine Simulation ═══════════
      Szene:   Raymarching der Wachs-Blobs (Metaballs), Bewegung aus der Physik-Simulation unten.
      Fenster 1: Gooey Halftone (nach Maxime Heckels „Shades of Halftone“).
@@ -152,7 +154,7 @@ lavaCanvas.parentElement.style.setProperty("--hero-bg", C.bg);
   const HALFTONE = `#version 300 es
     precision highp float;
     in vec2 uv; out vec4 o;
-    uniform sampler2D tex, gbuf; uniform vec2 resolution; uniform float pixelSize, gooeyness, enabled;
+    uniform sampler2D tex, gbuf; uniform vec2 resolution, focus; uniform float pixelSize, gooeyness, enabled, zoom;
     float smin(float a, float b, float k){
       if (k <= .001) return min(a, b);
       float h = max(k - abs(a - b), 0.) / k;
@@ -170,7 +172,8 @@ lavaCanvas.parentElement.style.setProperty("--hero-bg", C.bg);
     void main(){
       vec3 src = texture(tex, uv).rgb;
       if (enabled < .5) { o = vec4(src, 1.); return; }
-      vec2 px = uv * resolution;
+      vec2 px = focus + (uv * resolution - focus) / zoom;       // Zoom ins Raster: alles rückt vom Fokuspunkt weg
+      vec2 zuv = px / resolution;
       vec2 base = floor(px / pixelSize);
       float minDist = 100.;
       vec3 dotCol = vec3(0.); float wsum = 0.;
@@ -197,10 +200,10 @@ lavaCanvas.parentElement.style.setProperty("--hero-bg", C.bg);
       float aa = fwidth(minDist);
       float shape = 1. - smoothstep(-aa, aa, minDist);
       // Zwischen den Punkten: in der Flüssigkeit dunkles Violett, in einer Bubble eine dunkle Version ihrer Farbe → deckend
-      vec4 gHere = texture(gbuf, uv);
+      vec4 gHere = texture(gbuf, zuv);
       float here = step(gHere.a, .985);
       vec3 paper = ${C.paper};
-      vec3 under = mix(paper, bubbleColor(texture(tex, uv).rgb, gHere.a) * .42, here);
+      vec3 under = mix(paper, bubbleColor(texture(tex, zuv).rgb, gHere.a) * .42, here);
       o = vec4(mix(under, ink, shape), 1.);
     }`;
 
@@ -394,20 +397,86 @@ const fit = () => { ASPECT = lavaCanvas.clientWidth / Math.max(1, lavaCanvas.cli
 fit();
 new ResizeObserver(fit).observe(lavaCanvas);
 
+/* ═══════════ Scroll-Zoom („lean in closer“) ═══════════
+   Der Hero klebt am Bildschirm, während man durch seinen hohen Rahmen ([data-zoom]) scrollt.
+   p = 0 (oben) bis 1 (Rahmen durchgescrollt).
+   - Beim ersten Scrollen wird ein Blob ausgesucht und sein Mittelpunkt verfolgt.
+   - Die Lampe wird langsamer und friert ein, damit das Ziel stillhält.
+   - Der Zoom läuft auf den Rasterpunkt in diesem Blob, bis er den ganzen Bildschirm füllt.
+   - Die Farbe dieses Punkts wird ausgelesen und als --zoom-color an die Seite gegeben (nächster Bereich). */
+const ZOOM = { freeze: .18, ease: 1.5 };
+const zoomWrap = lavaCanvas.closest("[data-zoom]");
+const hero = lavaCanvas.parentElement;
+const root = document.documentElement;
+let target = null, focus = [0, 0], lastColor = "";
+const pixel = new Uint8Array(4);
+
+function scrollProgress() {
+  if (!zoomWrap || reduce) return 0;
+  const r = zoomWrap.getBoundingClientRect();
+  const span = r.height - innerHeight;
+  return span > 0 ? Math.max(0, Math.min(1, -r.top / span)) : 0;
+}
+// Wo liegt ein Blob auf dem Bildschirm? (gleiche Kamera wie im Shader: Blick entlang z, Brennweite 1.65)
+const blobScreen = b => [b.x / b.z * 1.65 / ASPECT, b.y / b.z * 1.65];
+function pickTarget() {
+  let best = null, bestScore = -1e9;
+  for (const b of blobs) {
+    const [nx, ny] = blobScreen(b);
+    const onScreen = Math.abs(nx) < .8 && Math.abs(ny) < .75;
+    const score = (onScreen ? 10 : 0) + b.r / b.z * 6 - Math.hypot(nx, ny);   // sichtbar, groß, eher mittig
+    if (score > bestScore) { bestScore = score; best = b; }
+  }
+  return best;
+}
+
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (view.visible && !document.hidden) {
-    const sdt = dt * SETTINGS.speed * (reduce ? .2 : 1);
+    const p = scrollProgress();
+    hero.style.setProperty("--p", p.toFixed(4));
+    const still = Math.max(0, 1 - p / ZOOM.freeze);                 // 1 = Lampe läuft, 0 = eingefroren
+    const sdt = dt * SETTINGS.speed * (reduce ? .2 : 1) * still;
     simTime += sdt;
-    for (let k = 0; k < 2; k++) simulate(sdt / 2, simTime);
+    if (sdt > 0) for (let k = 0; k < 2; k++) simulate(sdt / 2, simTime);
     packBlobs();
-    view.render((gl, p, U) => {
-      const dpr = lavaCanvas.width / lavaCanvas.clientWidth;
-      gl.uniform2f(U(p, "resolution"), lavaCanvas.width, lavaCanvas.height);
-      gl.uniform1f(U(p, "pixelSize"), SETTINGS.dot * dpr);
-      gl.uniform1f(U(p, "gooeyness"), SETTINGS.goo);
-      gl.uniform1f(U(p, "enabled"), 1);
+
+    const W = lavaCanvas.width, H = lavaCanvas.height;
+    const dpr = W / lavaCanvas.clientWidth, cell = SETTINGS.dot * dpr;
+    if (p <= 0) target = null;
+    else if (!target) target = pickTarget();
+    if (target) {
+      const [nx, ny] = blobScreen(target);
+      // auf die Mitte des nächsten Rasterpunkts einrasten (Schachbrett: nur Zellen mit gerader Summe haben einen Punkt)
+      let cx = Math.floor((nx * .5 + .5) * W / cell), cy = Math.floor((ny * .5 + .5) * H / cell);
+      if ((cx + cy) % 2 !== 0) cx += 1;
+      focus = [(cx + .5) * cell, (cy + .5) * cell];
+    } else focus = [W / 2, H / 2];
+    // Zoom wächst exponentiell: am Ende ist ein einzelner Punkt größer als der Bildschirm
+    const maxZoom = Math.hypot(W, H) / (cell * .22);
+    const zoom = Math.exp(Math.pow(p, ZOOM.ease) * Math.log(maxZoom));
+
+    view.render((gl, prog, U) => {
+      gl.uniform2f(U(prog, "resolution"), W, H);
+      gl.uniform1f(U(prog, "pixelSize"), cell);
+      gl.uniform1f(U(prog, "gooeyness"), SETTINGS.goo);
+      gl.uniform1f(U(prog, "enabled"), 1);
+      gl.uniform2f(U(prog, "focus"), focus[0], focus[1]);
+      gl.uniform1f(U(prog, "zoom"), zoom);
     });
+
+    // Farbe des Zielpunkts auslesen, sobald wir nah genug dran sind
+    if (p > .45) {
+      const gl = lavaCanvas.getContext("webgl2");
+      gl.readPixels(Math.round(focus[0]), Math.round(focus[1]), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      const [r, g, b] = pixel, col = `rgb(${r}, ${g}, ${b})`;
+      if (col !== lastColor && r + g + b > 0) {
+        lastColor = col;
+        const lum = (.2126 * r + .7152 * g + .0722 * b) / 255;
+        root.style.setProperty("--zoom-color", col);
+        root.style.setProperty("--zoom-ink", lum > .62 ? "#111113" : "#ffffff");   // Schrift dunkel oder hell, je nach Punktfarbe
+      }
+    }
   }
   requestAnimationFrame(frame);
 }
