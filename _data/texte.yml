@@ -24,6 +24,8 @@ de:
     - Ich gehe jedes Projekt mit der Überzeugung an, <br>dass Ideen nicht abstrakt sind. <br>Sie sind baubar. <br>Lernbar. <br>Erreichbar.
     - Wenn ich im Flow bin, <br>verschwinde ich im Prozess. <br>Die Zeit verblasst. <br>Alles wird scharf.
     - Meine Arbeit lebt vom Entdecken, vom Lernen <br>und von der stillen Gewissheit, <br>dass sich jede Vision in Form bringen lässt.
+  about_link: Meine Geschichte & Werdegang
+  about_url: /ueber-mich.html
   about_weiter: Weiterlesen
   about_weniger: Weniger
   about_signatur: Designerin. Strategin. Kreative. <br>Partnerin. <em>Jennifer.</em>
@@ -32,20 +34,20 @@ de:
   skills_label: 02 / Können
   skills_rechts: Disziplinen
   skills_titel: Was ich mache
-  skills_sub: Von der Idee bis zur Form.
+  skills_sub: Bilder, Marken und Geschichten.
   skills:
+    - name: Fotografie & Bildbearbeitung
+      punkte: [Studio und On-Location, Produkt- und Porträtfotografie, Composing und Retusche]
+    - name: KI-Bilderstellung
+      punkte: [Midjourney, Flux, Firefly, Nano Banana, Konsistente Charaktere über Bildserien]
     - name: Grafikdesign & Branding
-      punkte: [Visuelle Identitäten, Typografie und Layout, Plakate und Print]
-    - name: Strategie & Konzept
-      punkte: [Markenauftritt und Positionierung, Kampagnenideen, Content-Strategie]
-    - name: UX/UI
-      punkte: ["App- und Web-Konzepte, z. B. eduarto", Prototyping]
-    - name: Foto & Video
-      punkte: [Portrait und Produkt, Kurzvideos und Schnitt]
-    - name: Social Media
-      punkte: [Content für Instagram und TikTok, Templates und Feed-Design]
-    - name: Creative Coding
-      punkte: [Shader und interaktive Bilder fürs Web, "Diese Website, gebaut mit GitHub"]
+      punkte: [Visuelle Identitäten, Kampagnen von der Gestaltung bis zur Werbefläche, Typografie und Layout]
+    - name: Video & Social Media
+      punkte: [Produktvideos und Kurzvideos, Content-Produktion und Social-Media-Strategie, Videos mit über 300.000 Aufrufen]
+    - name: Strategie & Projektleitung
+      punkte: [Markenstrategie, Projektplanung, Pitches (drei Auszeichnungen)]
+    - name: UX/UI & Web
+      punkte: ["App- und Web-Konzepte, z. B. eduarto", Figma und Framer]
 
   work_label: 03 / Arbeiten
   work_titel: Ausgewählte Arbeiten
@@ -95,6 +97,8 @@ en:
     - I approach every project with the <br>belief that ideas are not abstract. <br>They are buildable. <br>Learnable. <br>Achievable.
     - Once I’m in flow, <br>I disappear into the process. <br>Time fades. <br>Everything sharpens.
     - My work lives from exploration, <br>learning, and the quiet confidence <br>that any vision can be translated into form.
+  about_link: My story & background
+  about_url: /en/about.html
   about_weiter: Read more
   about_weniger: Less
   about_signatur: Designer. Strategist. Creative. <br>Partner. <em>Jennifer.</em>
@@ -103,20 +107,20 @@ en:
   skills_label: 02 / Skills
   skills_rechts: Disciplines
   skills_titel: What I do
-  skills_sub: From idea to form.
+  skills_sub: Images, brands and stories.
   skills:
+    - name: Photography & Retouching
+      punkte: [Studio and on location, Product and portrait photography, Compositing and retouching]
+    - name: AI Image Generation
+      punkte: [Midjourney, Flux, Firefly, Nano Banana, Consistent characters across image series]
     - name: Graphic Design & Branding
-      punkte: [Visual identities, Typography and layout, Posters and print]
-    - name: Strategy & Concept
-      punkte: [Brand presence and positioning, Campaign ideas, Content strategy]
-    - name: UX/UI
-      punkte: ["App and web concepts, e.g. eduarto", Prototyping]
-    - name: Photo & Video
-      punkte: [Portrait and product, Short-form video and editing]
-    - name: Social Media
-      punkte: [Content for Instagram and TikTok, Templates and feed design]
-    - name: Creative Coding
-      punkte: [Shaders and interactive images for the web, "This website, built with GitHub"]
+      punkte: [Visual identities, Campaigns from design to ad space, Typography and layout]
+    - name: Video & Social Media
+      punkte: [Product and short-form video, Content production and social strategy, Videos with over 300k views]
+    - name: Strategy & Project Lead
+      punkte: [Brand strategy, Project planning, Pitching (three awards)]
+    - name: UX/UI & Web
+      punkte: ["App and web concepts, e.g. eduarto", Figma and Framer]
 
   work_label: 03 / Work
   work_titel: Selected Work

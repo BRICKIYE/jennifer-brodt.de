@@ -1,0 +1,185 @@
+# Inhalte der Über-mich-Seite: Geschichte, Werdegang, Erfahrung, Auszeichnungen, Kenntnisse.
+# Aus dem Lebenslauf übernommen. Absichtlich NICHT drin: Adresse, Telefon, E-Mail, Note, Nebenjobs.
+# Neue Station? Einfach einen Eintrag kopieren und anpassen. Neueste Einträge stehen oben.
+
+de:
+  titel: Über mich – Jennifer Brodt
+  kopf: Über mich
+  intro: Ich bin Mediengestalterin mit Fokus auf <em>Fotografie, Bildbearbeitung und KI-Bilderstellung</em>. Ich studiere Media Technology & Management in München und arbeite freiberuflich für Marken, Agenturen und Start-ups.
+  ort: München
+
+  geschichte_label: Die Geschichte
+  geschichte_platzhalter: "✎ Platzhalter: Hier erzählst du, wie alles anfing, was daraus entstanden ist und warum du das machst."
+  geschichte_entwurf:
+    - Angefangen hat es in Ulm, im Digital-Media-Studium. Dort habe ich gelernt, Bilder zu konzipieren, zu fotografieren und zu montieren, im Studio und draußen.
+    - Dann wurde die Welt größer. Ein Design-Workshop in Indonesien, ein Auslandssemester in Seoul, Postproduktion auf den Fashion Weeks in Mailand und Paris.
+    - Parallel habe ich in einer Agentur ganze Wahlkampagnen umgesetzt, Produkte fotografiert und mit Hello Milo Box ein eigenes Projekt gestartet, das drei Pitch-Preise gewonnen hat.
+    - Heute verbinde ich all das. Fotografie, Gestaltung, Strategie und KI-Werkzeuge, mit dem Ziel, dass Ideen nicht abstrakt bleiben, sondern Form bekommen.
+
+  ausbildung_label: Ausbildung
+  ausbildung:
+    - zeit: seit 10/2026
+      was: Master of Engineering, Media Technology & Management
+      wo: Hochschule München
+    - zeit: 08/2025 – 12/2025
+      was: Auslandssemester, Visual Design Program
+      wo: SeoulTech, Südkorea
+    - zeit: 05/2023
+      was: Intercultural Design Workshop
+      wo: Universitas Sebelas Maret, Indonesien
+    - zeit: 09/2021 – 02/2026
+      was: Bachelor of Arts, Digital Media
+      wo: Technische Hochschule Ulm
+      punkte:
+        - Schwerpunkt Design, UI/UX und visuelle Gestaltung
+        - Fotografie im Studio und On-Location, Bildkonzeption, Bildmontage, Bildbearbeitung
+
+  erfahrung_label: Erfahrung
+  erfahrung:
+    - zeit: seit 02/2025
+      was: Projektleitung & Strategieentwicklung
+      wo: Hello Milo Box (EXIST-Women, BMWK)
+      punkte:
+        - Eigenständige Projektplanung, Markenstrategie und visuelles Branding
+        - Drei Pitch-Auszeichnungen auf Landes- und Bundesebene
+    - zeit: seit 2024
+      was: Freiberufliche Mediengestalterin & Designerin
+      wo: studienbegleitend, projektbasiert
+      punkte:
+        - Foto- und Videoproduktion für Kundenprojekte, von der Planung bis zur Bildbearbeitung
+        - Medienarbeit und Postproduktion auf der Fashion Week in Mailand und Paris
+        - Grafikdesign, Webdesign und Social Media für verschiedene Auftraggeber
+    - zeit: 06/2024 – 08/2025
+      was: Content Producerin & Designerin
+      wo: Keyoo Keyboards
+      punkte:
+        - Produktfotografie und Produktvideos inklusive Bildbearbeitung
+        - Visueller Markenauftritt, Content-Produktion und Social-Media-Strategie
+    - zeit: 09/2024 – 02/2025
+      was: Mitarbeiterin Internationale Beziehungen
+      wo: International Office, TH Ulm
+      punkte:
+        - Beratung internationaler Studierender auf Deutsch und Englisch
+    - zeit: 08/2023 – 03/2024
+      was: Grafikdesignerin (Praktikum)
+      wo: AKSIS Werbeagentur, Ulm
+      punkte:
+        - Weitgehend eigenverantwortliche Umsetzung von zwei Wahlkampagnen, von der Gestaltung bis zur Buchung der Werbeflächen
+        - Fotografie und Bildbearbeitung der Kandidatenporträts
+        - Visuelle Identitäten, Websites und Social-Media-Content, Videos mit über 300.000 Aufrufen
+
+  preise_label: Auszeichnungen & Engagement
+  preise:
+    - { zeit: 10/2025, was: Bester Pitch, wo: StartupSüd Summit }
+    - { zeit: 07/2025, was: Best Pitch Award, wo: ASAP BW Finale }
+    - { zeit: 06/2025, was: Audience Darling Award, wo: ASAP BW }
+    - { zeit: 02/2025, was: EXIST-Women Vorgründungsförderung, wo: BMWK }
+    - { zeit: 2024 – 2026, was: Fakultätsrat Elektrotechnik & Informationstechnik, wo: TH Ulm }
+    - { zeit: 2023 – 2026, was: Berufungskommission Digital Media, wo: TH Ulm }
+    - { zeit: "", was: Zertifizierte Jugendleiterin (Juleica), wo: "" }
+
+  kenntnisse_label: Kenntnisse
+  kenntnisse:
+    - name: Fotografie & Bildbearbeitung
+      text: Bildgestaltung, Studio- und On-Location-Fotografie, Produkt- und Porträtfotografie, Bildkonzeption, Composing, Retusche
+    - name: KI-Bilderstellung
+      text: Midjourney, Flux, Adobe Firefly, Nano Banana (Google Gemini), ChatGPT, KREA; KI-Tools für Video und Audio; konsistente Charaktere über Bildserien
+    - name: Software
+      text: Photoshop, Bridge, Illustrator, InDesign, Premiere Pro, After Effects, DaVinci Resolve, Figma, Framer, Canva
+    - name: Sprachen
+      text: Deutsch (Muttersprache), Englisch (C2), Russisch (C1)
+
+  kontakt_text: Lust, zusammen etwas zu bauen?
+  kontakt_link: Schreib mir
+  zurueck: ← Zur Startseite
+
+en:
+  titel: About – Jennifer Brodt
+  kopf: About
+  intro: I’m a media designer focused on <em>photography, image editing and AI image generation</em>. I’m studying Media Technology & Management in Munich and work freelance for brands, agencies and start-ups.
+  ort: Munich
+
+  geschichte_label: The story
+  geschichte_platzhalter: "✎ Placeholder: tell how it all began, what grew out of it and why you do what you do."
+  geschichte_entwurf:
+    - It started in Ulm, studying Digital Media. That’s where I learned to conceive, shoot and composite images, in the studio and on location.
+    - Then the world got bigger. A design workshop in Indonesia, a semester abroad in Seoul, post-production at the fashion weeks in Milan and Paris.
+    - Alongside, I ran entire election campaigns at an agency, shot products and started my own venture, Hello Milo Box, which won three pitch awards.
+    - Today I bring all of it together. Photography, design, strategy and AI tools, so ideas don’t stay abstract but take shape.
+
+  ausbildung_label: Education
+  ausbildung:
+    - zeit: since 10/2026
+      was: Master of Engineering, Media Technology & Management
+      wo: Munich University of Applied Sciences
+    - zeit: 08/2025 – 12/2025
+      was: Semester abroad, Visual Design Program
+      wo: SeoulTech, South Korea
+    - zeit: 05/2023
+      was: Intercultural Design Workshop
+      wo: Universitas Sebelas Maret, Indonesia
+    - zeit: 09/2021 – 02/2026
+      was: Bachelor of Arts, Digital Media
+      wo: Ulm University of Applied Sciences
+      punkte:
+        - Focus on design, UI/UX and visual communication
+        - Studio and on-location photography, image concepts, compositing, retouching
+
+  erfahrung_label: Experience
+  erfahrung:
+    - zeit: since 02/2025
+      was: Project Lead & Strategy
+      wo: Hello Milo Box (EXIST-Women, German Federal Ministry for Economic Affairs)
+      punkte:
+        - Independent project planning, brand strategy and visual branding
+        - Three pitch awards at state and national level
+    - zeit: since 2024
+      was: Freelance Media Designer
+      wo: alongside my studies, project-based
+      punkte:
+        - Photo and video production for clients, from planning to retouching
+        - Media work and post-production at Fashion Week in Milan and Paris
+        - Graphic design, web design and social media for various clients
+    - zeit: 06/2024 – 08/2025
+      was: Content Producer & Designer
+      wo: Keyoo Keyboards
+      punkte:
+        - Product photography and product videos including retouching
+        - Visual brand presence, content production and social media strategy
+    - zeit: 09/2024 – 02/2025
+      was: International Relations Assistant
+      wo: International Office, Ulm University of Applied Sciences
+      punkte:
+        - Advising international students in German and English
+    - zeit: 08/2023 – 03/2024
+      was: Graphic Designer (Internship)
+      wo: AKSIS advertising agency, Ulm
+      punkte:
+        - Largely independent delivery of two election campaigns, from design to booking ad space
+        - Photography and retouching of candidate portraits
+        - Visual identities, websites and social content, videos with over 300,000 views
+
+  preise_label: Awards & Involvement
+  preise:
+    - { zeit: 10/2025, was: Best Pitch, wo: StartupSüd Summit }
+    - { zeit: 07/2025, was: Best Pitch Award, wo: ASAP BW Final }
+    - { zeit: 06/2025, was: Audience Darling Award, wo: ASAP BW }
+    - { zeit: 02/2025, was: EXIST-Women pre-founding grant, wo: German Federal Ministry for Economic Affairs }
+    - { zeit: 2024 – 2026, was: Faculty Council, Electrical Engineering & IT, wo: Ulm University of Applied Sciences }
+    - { zeit: 2023 – 2026, was: Appointment Committee, Digital Media, wo: Ulm University of Applied Sciences }
+    - { zeit: "", was: Certified youth leader (Juleica), wo: "" }
+
+  kenntnisse_label: Skills
+  kenntnisse:
+    - name: Photography & Retouching
+      text: Composition, studio and on-location photography, product and portrait photography, image concepts, compositing, retouching
+    - name: AI Image Generation
+      text: Midjourney, Flux, Adobe Firefly, Nano Banana (Google Gemini), ChatGPT, KREA; AI tools for video and audio; consistent characters across image series
+    - name: Software
+      text: Photoshop, Bridge, Illustrator, InDesign, Premiere Pro, After Effects, DaVinci Resolve, Figma, Framer, Canva
+    - name: Languages
+      text: German (native), English (C2), Russian (C1)
+
+  kontakt_text: Want to build something together?
+  kontakt_link: Get in touch
+  zurueck: ← Back to home

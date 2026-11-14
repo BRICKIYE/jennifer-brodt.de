@@ -1,0 +1,129 @@
+{%- assign t = site.data.texte[page.lang] -%}
+{%- assign cv = site.data.lebenslauf[page.lang] -%}
+{%- capture home %}{% if page.lang == 'de' %}/basis.html{% else %}/en/basis.html{% endif %}{% endcapture -%}
+<!doctype html>
+<html lang="{{ page.lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ cv.titel }}</title>
+  <link rel="alternate" hreflang="de" href="{{ page.url_de | relative_url }}">
+  <link rel="alternate" hreflang="en" href="{{ page.url_en | relative_url }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/ueber.css' | relative_url }}">
+</head>
+<body>
+  {%- capture de_url %}{{ page.url_de | relative_url }}{% endcapture -%}
+  {%- capture en_url %}{{ page.url_en | relative_url }}{% endcapture -%}
+  {%- capture sprachen -%}
+  <span class="lang label"><a href="{{ de_url }}" hreflang="de" {% if page.lang == 'de' %}aria-current="page"{% endif %}>DE</a><a href="{{ en_url }}" hreflang="en" {% if page.lang == 'en' %}aria-current="page"{% endif %}>EN</a></span>
+  {%- endcapture -%}
+  <div class="frame no-rail">
+
+    <!-- ═══ LINKS: Navigation (wie auf der Startseite) ═══ -->
+    <aside class="left">
+      <div class="top">
+        <a class="name" href="{{ home | relative_url }}">Jennifer Brodt<span>{{ t.beruf }}</span></a>
+        {{ sprachen }}
+      </div>
+      <ul class="nav">
+        <li><a class="active" href="#top">{{ t.nav.about }}</a></li>
+        <li><a href="{{ home | relative_url }}#skills">{{ t.nav.skills }}</a></li>
+        <li><a href="{{ home | relative_url }}#work">{{ t.nav.work }}</a></li>
+        <li><a href="{{ home | relative_url }}#contact">{{ t.nav.contact }}</a></li>
+      </ul>
+      <div class="socials label"><a href="#">Instagram</a><a href="#">LinkedIn</a><a href="#">Behance</a><a href="{{ '/notizen/' | relative_url }}">{{ t.nav.notes }}</a></div>
+    </aside>
+
+    <main id="top">
+      <nav class="mobilebar label" aria-label="Navigation">
+        <a class="name" href="{{ home | relative_url }}">Jennifer Brodt</a>
+        {{ sprachen }}
+        <a class="active" href="#top">{{ t.nav.about }}</a><a href="{{ home | relative_url }}#work">{{ t.nav.work }}</a><a href="{{ home | relative_url }}#contact">{{ t.nav.contact }}</a>
+      </nav>
+
+      <!-- Kopf -->
+      <section class="cv-head">
+        <div class="sec-label label faint"><a href="{{ home | relative_url }}">{{ cv.zurueck }}</a><span>{{ cv.ort }}</span></div>
+        <div class="cv-intro">
+          <div class="ph label">{{ t.foto_platzhalter }}</div>
+          <div>
+            <h1>{{ cv.kopf }}</h1>
+            <p class="lead">{{ cv.intro | replace: '<em>', '<span class="accent">' | replace: '</em>', '</span>' }}</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Geschichte: Entwurf aus dem Lebenslauf, bitte in eigenen Worten überarbeiten -->
+      <section>
+        <div class="sec-label label faint"><span>01 / {{ cv.geschichte_label }}</span></div>
+        <div class="story">
+          {%- for absatz in cv.geschichte_entwurf %}
+          <p>{{ absatz }}</p>
+          {%- endfor %}
+          <p class="label faint note">{{ cv.geschichte_platzhalter }}</p>
+        </div>
+      </section>
+
+      <!-- Wie ich arbeite: dein „Who I am“-Text -->
+      <section>
+        <div class="sec-label label faint"><span>02 / {{ t.about_kopf_weiss }} {{ t.about_kopf_pink }}</span></div>
+        <div class="story">
+          <p class="big">{{ t.about_kopf_weiss }} <span class="accent">{{ t.about_kopf_pink }}</span> {{ t.about_kurz[0] }}</p>
+          {%- for absatz in t.about_kurz offset: 1 %}<p>{{ absatz }}</p>{% endfor %}
+          {%- for absatz in t.about_mehr %}<p>{{ absatz }}</p>{% endfor %}
+          <p class="sign">{{ t.about_signatur }}</p>
+        </div>
+      </section>
+
+      <!-- Ausbildung und Erfahrung als Zeitleiste -->
+      {%- assign blocks = "ausbildung,erfahrung" | split: "," %}
+      {%- for b in blocks %}
+      {%- assign label_key = b | append: "_label" %}
+      <section>
+        <div class="sec-label label faint"><span>0{{ forloop.index | plus: 2 }} / {{ cv[label_key] }}</span></div>
+        <ol class="timeline">
+          {%- for e in cv[b] %}
+          <li>
+            <span class="when label">{{ e.zeit }}</span>
+            <div>
+              <h3>{{ e.was }}</h3>
+              <p class="where">{{ e.wo }}</p>
+              {%- if e.punkte %}<ul>{% for p in e.punkte %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+          </li>
+          {%- endfor %}
+        </ol>
+      </section>
+      {%- endfor %}
+
+      <section>
+        <div class="sec-label label faint"><span>05 / {{ cv.preise_label }}</span></div>
+        <ol class="timeline compact">
+          {%- for e in cv.preise %}
+          <li><span class="when label">{{ e.zeit }}</span><div><h3>{{ e.was }}</h3>{% if e.wo != "" %}<p class="where">{{ e.wo }}</p>{% endif %}</div></li>
+          {%- endfor %}
+        </ol>
+      </section>
+
+      <section>
+        <div class="sec-label label faint"><span>06 / {{ cv.kenntnisse_label }}</span></div>
+        <dl class="skills-grid">
+          {%- for k in cv.kenntnisse %}
+          <div><dt>{{ k.name }}</dt><dd>{{ k.text }}</dd></div>
+          {%- endfor %}
+        </dl>
+      </section>
+
+      <section class="contact">
+        <p class="closing">{{ cv.kontakt_text }}</p>
+        <a class="mail" href="mailto:hallo@jennifer-brodt.de">{{ cv.kontakt_link }} → hallo@jennifer-brodt.de</a>
+      </section>
+      <footer class="label faint"><span>© {{ site.time | date: "%Y" }} Jennifer Brodt</span><a href="#">{{ t.impressum }}</a></footer>
+    </main>
+  </div>
+</body>
+</html>
