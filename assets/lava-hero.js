@@ -155,7 +155,7 @@ document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
   const HALFTONE = `#version 300 es
     precision highp float;
     in vec2 uv; out vec4 o;
-    uniform sampler2D tex, gbuf; uniform vec2 resolution, focus; uniform float pixelSize, gooeyness, enabled, zoom;
+    uniform sampler2D tex, gbuf; uniform vec2 resolution, focus, anchor, pickA, pickB; uniform float pixelSize, gooeyness, enabled, zoom, solo; uniform vec3 soloCol, soloBg;
     float smin(float a, float b, float k){
       if (k <= .001) return min(a, b);
       float h = max(k - abs(a - b), 0.) / k;
@@ -173,7 +173,7 @@ document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
     void main(){
       vec3 src = texture(tex, uv).rgb;
       if (enabled < .5) { o = vec4(src, 1.); return; }
-      vec2 px = focus + (uv * resolution - focus) / zoom;       // Zoom ins Raster: alles rückt vom Fokuspunkt weg
+      vec2 px = focus + (uv * resolution - anchor) / zoom;      // Zoom ins Raster: der Fokuspunkt landet auf dem Bildschirm bei „anchor“
       vec2 zuv = px / resolution;
       vec2 base = floor(px / pixelSize);
       float minDist = 100.;
@@ -191,9 +191,13 @@ document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
         // Bubbles: mittlere bis große Punkte, die nicht ganz zusammenlaufen → Raster bleibt sichtbar
         float rl = mix(luma, .32 + .5 * luma, isBlob);
         float radius = pow(rl, .8) * pixelSize * .95 + pixelSize * .06;
+        // Am Ende des Zooms bleiben nur zwei Punkte übrig (pickA, pickB): alle anderen schrumpfen weg, die zwei werden gleich groß und einfarbig
+        float sel = (all(equal(cell, pickA)) || all(equal(cell, pickB))) ? 1. : 0.;
+        radius = mix(radius, mix(-pixelSize, pixelSize * .9, sel), solo);
         float sd = length(px - center) - radius;
         minDist = smin(minDist, sd, mix(k, k * .45, isBlob));
         vec3 cc = mix(c * 1.25 + .04, bubbleColor(c, g.a), isBlob);
+        cc = mix(cc, soloCol, solo);
         float w = exp(-max(sd, 0.) / pixelSize * 3.);
         dotCol += cc * w; wsum += w;
       }
@@ -205,6 +209,7 @@ document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
       float here = step(gHere.a, .985);
       vec3 paper = ${C.paper};
       vec3 under = mix(paper, bubbleColor(texture(tex, zuv).rgb, gHere.a) * .42, here);
+      under = mix(under, soloBg, solo);
       o = vec4(mix(under, ink, shape), 1.);
     }`;
 
@@ -400,16 +405,21 @@ new ResizeObserver(fit).observe(lavaCanvas);
 
 /* ═══════════ Zoom-Übergang („lean in closer“) ═══════════
    Ein kleiner Scroll nach unten startet eine Animation, die von selbst zu Ende läuft:
-   - Ein Blob wird ausgesucht, der Zoom läuft auf einen Rasterpunkt in seiner Mitte.
-   - Der Punkt füllt den Bildschirm und geht in die feste Bandfarbe der Palette über (--zoom-color).
-   - Dann springt die Seite zum nächsten Bereich, der genau diese Farbe hat → nahtlos.
+   - Ein Blob wird ausgesucht, der Zoom läuft auf zwei benachbarte Rasterpunkte in seiner Mitte.
+   - Alle anderen Punkte verschwinden, die zwei werden groß, gleich groß und einfarbig (--zoom-color).
+   - Dann springt die Seite zum nächsten Bereich. Dort liegen zwei Kreise (.dot) genau an derselben Stelle → nahtlos.
+     Im linken Kreis steht das Bild, im rechten der Text.
+   Auf hohen, schmalen Bildschirmen liegen die zwei Punkte übereinander statt nebeneinander.
    Scrollt man von dort wieder hoch in den Hero, läuft dasselbe rückwärts.
-   p = 0 (normale Ansicht) bis 1 (Punkt füllt alles). */
-const ZOOM = { duration: 1.35, back: 1.0, ease: 1.35, slow: .35 };   // Sekunden vor/zurück, Zoom-Kurve, Tempo der Lampe währenddessen
+   p = 0 (normale Ansicht) bis 1 (zwei große Punkte). */
+const ZOOM = { duration: 1.5, back: 1.1, ease: 1.2, slow: 1 };   // Sekunden vor/zurück, Zoom-Kurve, Tempo der Lampe währenddessen (1 = läuft normal weiter)
 const hero = lavaCanvas.parentElement;
 const nextSection = document.querySelector(hero.dataset.zoomTo || "#about");
 let state = scrollY > 10 ? "below" : "top";      // top | forward | backward | below
-let p = 0, animStart = 0, target = null, focus = null;
+let p = 0, animStart = 0, target = null, focus = null, pick = null;
+const portrait = matchMedia("(max-aspect-ratio: 11/10)");      // hoch und schmal → Punkte übereinander (gleiche Regel wie im CSS)
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+const SOLO_COL = hex(C.band), SOLO_BG = hex(C.bg);
 const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const jump = y => { const h = document.documentElement, old = h.style.scrollBehavior; h.style.scrollBehavior = "auto"; scrollTo(0, y); h.style.scrollBehavior = old; };
 const nextTop = () => nextSection ? Math.round(nextSection.getBoundingClientRect().top + scrollY) : innerHeight;
@@ -429,7 +439,7 @@ function pickTarget() {
 function start(dir) {
   if (reduce || !nextSection || state === "forward" || state === "backward") return;
   state = dir; animStart = performance.now();
-  if (dir === "forward") { target = pickTarget(); focus = null; jump(0); }
+  if (dir === "forward") { target = pickTarget(); focus = null; pick = null; jump(0); }
   else { p = 1; hero.style.setProperty("--p", "1"); jump(0); }   // rückwärts: Hero sofort in Bandfarbe zeigen (kein Aufblitzen), dann herauszoomen
 }
 if (!reduce && nextSection) {
@@ -472,7 +482,7 @@ function frame(now) {
     const t = Math.min(1, (now - animStart) / 1000 / ZOOM.back); p = 1 - easeInOut(t);
     if (!target) target = pickTarget();
     if (scrollY !== 0) jump(0);
-    if (t >= 1) { p = 0; state = "top"; target = null; focus = null; }
+    if (t >= 1) { p = 0; state = "top"; target = null; focus = null; pick = null; }
   }
   hero.style.setProperty("--p", p.toFixed(4));
 
@@ -487,15 +497,23 @@ function frame(now) {
     const dpr = W / lavaCanvas.clientWidth, cell = SETTINGS.dot * dpr;
     if (moving && target && !focus) {
       const [nx, ny] = blobScreen(target);
-      // auf die Mitte des nächsten Rasterpunkts einrasten (Schachbrett: nur Zellen mit gerader Summe haben einen Punkt)
-      let cx = Math.floor((nx * .5 + .5) * W / cell), cy = Math.floor((ny * .5 + .5) * H / cell);
+      // zwei Nachbarpunkte um die Blob-Mitte aussuchen (Schachbrett: nur Zellen mit gerader Summe haben einen Punkt)
+      const up = portrait.matches;
+      let cx = Math.floor((nx * .5 + .5) * W / cell) - (up ? 0 : 1), cy = Math.floor((ny * .5 + .5) * H / cell) - (up ? 1 : 0);
       if ((cx + cy) % 2 !== 0) cx += 1;
-      focus = [(cx + .5) * cell, (cy + .5) * cell];
+      pick = up ? [cx, cy, cx, cy + 2] : [cx, cy, cx + 2, cy];
+      focus = [(pick[0] + pick[2] + 1) / 2 * cell, (pick[1] + pick[3] + 1) / 2 * cell];   // Mitte zwischen den zwei Punkten
     }
-    const f = focus || [W / 2, H / 2];
-    // Zoom wächst exponentiell: am Ende ist ein einzelner Punkt größer als der Bildschirm
-    const maxZoom = Math.hypot(W, H) / (cell * .22);
-    const zoom = Math.exp(Math.pow(p, ZOOM.ease) * Math.log(maxZoom));
+    const f = focus || [W / 2, H / 2], pk = pick || [-9, -9, -9, -9];
+    // Endgröße: so weit zoomen, dass die zwei Punkte genau so groß sind wie die Kreise im nächsten Bereich
+    const dotEl = nextSection && nextSection.querySelector(".dot");
+    const d = (dotEl ? dotEl.offsetWidth : Math.min(innerWidth * .43, innerHeight * .78)) * dpr;   // Durchmesser in Gerätepixeln
+    const maxZoom = d / (1.8 * cell);                         // ein Punkt ist am Ende 1,8 Zellen breit (Radius .9)
+    const e = Math.pow(p, ZOOM.ease);
+    const zoom = Math.exp(e * Math.log(maxZoom));
+    const slide = p * p * (3 - 2 * p);                         // der Fokus wandert währenddessen in die Bildmitte
+    const ax = f[0] + (W / 2 - f[0]) * slide, ay = f[1] + (H / 2 - f[1]) * slide;
+    const solo = Math.min(1, Math.max(0, (p - .5) / .42));
 
     view.render((gl, prog, U) => {
       gl.uniform2f(U(prog, "resolution"), W, H);
@@ -503,6 +521,10 @@ function frame(now) {
       gl.uniform1f(U(prog, "gooeyness"), SETTINGS.goo * (1 - p));     // beim Zoomen verschmelzen die Punkte weniger → klare runde Punkte
       gl.uniform1f(U(prog, "enabled"), 1);
       gl.uniform2f(U(prog, "focus"), f[0], f[1]);
+      gl.uniform2f(U(prog, "anchor"), ax, ay);
+      gl.uniform2f(U(prog, "pickA"), pk[0], pk[1]); gl.uniform2f(U(prog, "pickB"), pk[2], pk[3]);
+      gl.uniform1f(U(prog, "solo"), solo * solo * (3 - 2 * solo));
+      gl.uniform3f(U(prog, "soloCol"), ...SOLO_COL); gl.uniform3f(U(prog, "soloBg"), ...SOLO_BG);
       gl.uniform1f(U(prog, "zoom"), zoom);
     });
   }

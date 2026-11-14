@@ -85,11 +85,33 @@ section { padding: var(--s10) clamp(24px, 4vw, 72px); border-bottom: 1px solid v
    Derselbe Balken wandert danach als .marker durch die Seite und markiert die Überschriften. */
 .band { position: relative; z-index: 2; }
 .hero h1.barred { position: relative; isolation: isolate; color: var(--zoom-color, var(--pink)); }   /* Schrift auf Gelb: in der Farbe der Lavalampe */
-/* Ankommen nach dem Zoom: Der Inhalt von „Über mich" fährt als Ganzes von ganz unten herein,
-   als würde die Seite hochscrollen (Klasse setzt assets/lava-hero.js). Dauer und Kurve hier ändern. */
-.band { overflow: hidden; }
-.band.arrive > * { animation: arrive 1s cubic-bezier(.16,.84,.24,1) both; }
-@keyframes arrive { from { transform: translateY(100vh); } }
+/* „Über mich" als zwei große Punkte auf dunklem Grund: genau das letzte Bild des Zooms (assets/lava-hero.js).
+   --d = Durchmesser eines Punkts. Der Abstand der Mittelpunkte ist immer d / 0.9, so wie im Raster der Lampe. */
+.band.dots { --d: min(43vw, 78vh); background: var(--hero-bg, #0a0826); padding: 0; height: 100vh; height: 100svh; min-height: 0; overflow: hidden; align-items: center; }
+.band.dots .sec-label { position: absolute; top: var(--s5); left: var(--s6); right: var(--s6); margin: 0; }
+.band.dots .about { display: flex; gap: calc(var(--d) * .1111); max-width: none; align-items: center; }
+.band.dots .dot { width: var(--d); height: var(--d); flex: none; border-radius: 50%; background: var(--zoom-color, var(--pink)); display: grid; place-items: center; overflow: hidden; }
+.band.dots .dot-img .ph { position: static; border: 0; aspect-ratio: auto; }
+.band.dots .dot-img img { width: 100%; height: 100%; object-fit: cover; }
+.band.dots .text { max-width: none; width: calc(var(--d) * .68); }
+.band.dots .about h2 { font-size: calc(var(--d) * .085); margin-bottom: calc(var(--d) * .04); }
+.band.dots .about .text p { font-size: calc(var(--d) * .031); line-height: 1.32; }
+.band.dots .about .text p + p { margin-top: calc(var(--d) * .028); }
+.band.dots .about .more-link { margin-top: calc(var(--d) * .035); font-size: max(10px, calc(var(--d) * .018)); }
+.band.dots .about .sign { display: none; }
+@media (max-aspect-ratio: 11/10) {
+  .band.dots { --d: min(43vh, 78vw); }
+  .band.dots .about { flex-direction: column; }
+  .band.dots .about .text p + p { display: none; }
+  .band.dots .about .text br { display: none; }
+  .band.dots .about .text p { font-size: calc(var(--d) * .046); }
+}
+/* Ankommen nach dem Zoom: Bild und Text blenden in den Punkten ein (Klasse setzt assets/lava-hero.js) */
+.band.arrive .dot > *, .band.arrive .sec-label { animation: arrive .55s ease both; }
+@keyframes arrive { from { opacity: 0; } }
+/* Die alte Farb-Überblendung am Ende des Zooms entfällt; die Schrift wird als fertiges Bild skaliert (ruckelt sonst) */
+.hero::before { display: none; }
+.hero h1 { will-change: transform, opacity; }
 @media (prefers-reduced-motion: reduce) { .band.arrive * { animation: none !important; } }
 .hero h1 .line-bar { position: absolute; z-index: -1; background: var(--neon); pointer-events: none; }
 .marker { position: fixed; top: 0; left: 0; z-index: 5; background: var(--neon); pointer-events: none; transform-origin: center; will-change: transform, width, height; }
