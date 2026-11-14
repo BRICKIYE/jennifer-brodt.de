@@ -43,6 +43,16 @@
     </div>
   </section>
 
+  {%- if page.variante == 'blob' %}
+  <!-- ═══ Testvariante: Lava-Blob löst sich, wird zum Fenster, dann zum Vollbild (assets/blob-fenster.js) ═══ -->
+  <section class="stage" data-blob-stage aria-hidden="true">
+    <div class="stage-pin">
+      <div class="blob"><img src="{{ '/bilder/eduarto.jpg' | relative_url }}" alt=""><i></i></div>
+      <div class="stage-cap"><span class="label">{{ t.work_label }}</span><strong>{{ t.work_titel }}</strong></div>
+    </div>
+  </section>
+  {%- endif %}
+
   <div class="frame" id="frame">
 
     <!-- ═══ LINKS: Navigation ═══ -->
@@ -134,7 +144,13 @@
 
   <script src="{{ '/assets/lava-hero.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
   <script src="{{ '/assets/dot-type.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+  {%- if page.variante == 'blob' %}
+  <script src="{{ '/assets/blob-fenster.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+  {%- elsif page.variante == 'marker' %}
+  <script src="{{ '/assets/neon-marker.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+  {%- else %}
   <script src="{{ '/assets/punkt-wandert.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+  {%- endif %}
   <script>
     // Aktiven Bereich in der Navigation markieren
     const links = [...document.querySelectorAll('.nav a, .mobilebar a')];
