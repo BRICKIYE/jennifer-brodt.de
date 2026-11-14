@@ -467,7 +467,7 @@ function frame(now) {
   if (state === "forward") {
     const t = Math.min(1, (now - animStart) / 1000 / ZOOM.duration); p = easeInOut(t);
     if (scrollY !== 0) jump(0);
-    if (t >= 1) { p = 0; state = "below"; jump(nextTop()); }        // angekommen: zum nächsten Bereich springen, Hero zurücksetzen
+    if (t >= 1) { p = 0; state = "below"; jump(nextTop()); nextSection.classList.remove("arrive"); void nextSection.offsetWidth; nextSection.classList.add("arrive"); }        // angekommen: zum nächsten Bereich springen, Hero zurücksetzen
   } else if (state === "backward") {
     const t = Math.min(1, (now - animStart) / 1000 / ZOOM.back); p = 1 - easeInOut(t);
     if (!target) target = pickTarget();

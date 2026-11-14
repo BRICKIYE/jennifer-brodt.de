@@ -75,7 +75,7 @@
         const snap = at >= 0 && cur ? { ...cur, y: cur.y + scrollY } : null;
         const to = stations[w].rect;
         tween = { from: () => snap ? { ...snap, y: snap.y - scrollY } : { ...to(), w: 0 }, to, rot0: snap ? cur.rot : stations[w].rot,
-                  start: now, dur: still ? 0 : M.move, inkFrom: at >= 0 && !!stations[at].ink };
+                  start: now + (snap || still ? 0 : 350), dur: still ? 0 : M.move, inkFrom: at >= 0 && !!stations[at].ink };
       } else tween = null;
       at = w;
     }
@@ -84,7 +84,7 @@
       const S = stations[at];
       let r = S.rect(), rot = S.rot, ink = !!S.ink;
       if (tween) {
-        const t = tween.dur ? Math.min(1, (now - tween.start) / 1000 / tween.dur) : 1, e = ease(t), a = tween.from();
+        const t = tween.dur ? Math.max(0, Math.min(1, (now - tween.start) / 1000 / tween.dur)) : 1, e = ease(t), a = tween.from();
         r = { x: lerp(a.x, r.x, e), y: lerp(a.y, r.y, e), w: lerp(a.w, r.w, e), h: lerp(a.h, r.h, e) };
         rot = lerp(tween.rot0, S.rot, e) + Math.sin(e * Math.PI) * M.spin;
         if (e < .5) ink = tween.inkFrom;
