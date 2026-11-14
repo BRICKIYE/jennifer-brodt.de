@@ -419,8 +419,8 @@ new ResizeObserver(fit).observe(lavaCanvas);
    - Dann springt die Seite zum nächsten Bereich und die Lampe zieht dorthin um: Sie fließt hinter dem Inhalt weiter.
    Scrollt man von dort wieder hoch in den Hero, läuft dasselbe rückwärts.
    p = 0 (normale Ansicht mit Raster) bis 1 (nah und weich). */
-const ZOOM = { duration: 1.5, back: 1.1, ease: 1.1, depth: 2.4, blur: .16, slow: 1.4, hold: .8 };
-// duration/back: Sekunden vor/zurück · depth: wie nah (2.4 = 2,4-fach; weniger nah = mehr Farben im Bild)
+const ZOOM = { duration: 1.5, back: 1.1, ease: 1.1, depth: 6, blur: .16, slow: 1.4, hold: .8 };
+// duration/back: Sekunden vor/zurück · depth: wie nah (6 = 6-fach; größer = näher, man sieht nur noch einen Ausschnitt des Blobs)
 // blur: Stärke des Weichzeichners als Anteil der Bildhöhe (.16 = sehr weich, größer = noch weicher)
 // slow: Tempo der Lampe beim Zoomen · hold: Tempo danach hinter dem Text (1 = normal)
 const hero = lavaCanvas.parentElement;
