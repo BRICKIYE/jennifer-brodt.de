@@ -81,32 +81,13 @@ section { padding: var(--s10) clamp(24px, 4vw, 72px); border-bottom: 1px solid v
 .band { background: var(--zoom-color, #e6149b); --ink: var(--zoom-ink, #fff); --ink-2: color-mix(in srgb, var(--ink) 78%, transparent); --ink-3: color-mix(in srgb, var(--ink) 55%, transparent);
   --line: color-mix(in srgb, var(--ink) 28%, transparent); --pink: var(--ink); color: var(--ink); border-bottom: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-inline: var(--s6); }
 .band .about { max-width: 1100px; }
-/* Der wandernde Punkt: Tropfen aus der Farbfläche (assets/punkt-wandert.js), landet neben der nächsten Überschrift */
+/* Textmarker: hinter jeder Zeile des Hero-Spruchs liegt ein neongelber Balken (assets/neon-marker.js legt sie an).
+   Derselbe Balken wandert danach als .marker durch die Seite und markiert die Überschriften. */
 .band { position: relative; z-index: 2; }
-.drop { position: fixed; top: 0; left: 0; z-index: 1; border-radius: 50%; background: var(--zoom-color, var(--pink)); pointer-events: none; opacity: 0; will-change: transform, width, height; }
-.landing-dot { display: inline-block; width: .2em; height: .2em; border-radius: 50%; background: var(--zoom-color, var(--pink)); margin-left: .1em; opacity: 0; }
-.landing-dot.landed { opacity: 1; }
-/* Testvariante „blob": Bühne bleibt stehen, der Blob wird zum Bildfenster (assets/blob-fenster.js) */
-.stage { position: relative; height: 320vh; background: var(--bg); }
-.stage-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
-.blob { position: absolute; top: 0; left: 0; overflow: hidden; will-change: transform, width, height, border-radius; background: var(--zoom-color, var(--pink)); }
-.blob img { position: absolute; max-width: none; object-fit: cover; }
-.blob i { position: absolute; inset: 0; background: var(--zoom-color, var(--pink)); }
-.stage-cap { position: absolute; left: var(--s6); bottom: var(--s6); color: #fff; display: grid; gap: var(--s2); opacity: 0; text-shadow: 0 1px 24px rgba(0,0,0,.45); }
-.stage-cap strong { font-size: clamp(36px, 5vw, 76px); font-weight: 500; letter-spacing: -.04em; line-height: 1; }
-/* Testvariante „marker": ein neongelber Strich wandert von Station zu Station (assets/neon-marker.js) */
+.hero h1.barred { position: relative; isolation: isolate; color: #111113; }
+.hero h1 .line-bar { position: absolute; z-index: -1; background: var(--neon); pointer-events: none; }
 .marker { position: fixed; top: 0; left: 0; z-index: 5; background: var(--neon); pointer-events: none; transform-origin: center; will-change: transform, width, height; }
 .marker.ink { mix-blend-mode: multiply; }
-/* Marker-Variante: Im Hero liegt der Balken wie Textmarker hinter den fetten Wörtern (::before).
-   Für den Übergang übernimmt der wandernde Balken (.marker) genau an dieser Stelle. */
-.v-marker .hero h1 .mk-group { display: inline-block; white-space: nowrap; position: relative; isolation: isolate; color: #111113; }
-.v-marker .hero h1 .mk-group::before { content: ""; position: absolute; inset: 6% -10px 2% -10px; z-index: -1; background: var(--neon); transform: rotate(-1.5deg); opacity: 0; }
-.v-marker .hero h1.lit .mk-group::before { opacity: 1; }
-.v-marker .hero h1:not(.lit) .mk-group { color: var(--neon); }
-/* „Über mich" ist hell; gelb wird es durch den Balken, der wie Textmarker darüber liegt */
-.v-marker .band { background: var(--bg); --ink: #111113; --pink: #111113; }
-.v-marker .band.arrive > * { animation: arrive .5s ease both; }
-@keyframes arrive { from { opacity: 0; transform: translateY(12px); } }
 .about .more-link { display: inline-block; margin-top: var(--s5); color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 2px; }
 .about .more-link:hover { color: var(--pink); border-color: var(--pink); }
 .about details { display: flex; flex-direction: column; }
