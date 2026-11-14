@@ -155,7 +155,7 @@ document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
   const HALFTONE = `#version 300 es
     precision highp float;
     in vec2 uv; out vec4 o;
-    uniform sampler2D tex, gbuf; uniform vec2 resolution, focus, anchor, pickA, pickB; uniform float pixelSize, gooeyness, enabled, zoom, solo; uniform vec3 soloCol, soloBg;
+    uniform sampler2D tex, gbuf; uniform vec2 resolution, focus, anchor, pickA, pickB; uniform float pixelSize, gooeyness, enabled, zoom, grow;
     float smin(float a, float b, float k){
       if (k <= .001) return min(a, b);
       float h = max(k - abs(a - b), 0.) / k;
@@ -191,13 +191,13 @@ document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
         // Bubbles: mittlere bis große Punkte, die nicht ganz zusammenlaufen → Raster bleibt sichtbar
         float rl = mix(luma, .32 + .5 * luma, isBlob);
         float radius = pow(rl, .8) * pixelSize * .95 + pixelSize * .06;
-        // Am Ende des Zooms bleiben nur zwei Punkte übrig (pickA, pickB): alle anderen schrumpfen weg, die zwei werden gleich groß und einfarbig
+        // Die zwei Zielpunkte (pickA, pickB) wachsen beim Zoomen auf volle Größe, damit Bild und Text darauf Platz haben.
+        // Farbe und alle anderen Punkte bleiben so, wie die Lampe sie gerade zeichnet.
         float sel = (all(equal(cell, pickA)) || all(equal(cell, pickB))) ? 1. : 0.;
-        radius = mix(radius, mix(-pixelSize, pixelSize * .9, sel), solo);
+        radius = mix(radius, pixelSize * .9, sel * grow);
         float sd = length(px - center) - radius;
         minDist = smin(minDist, sd, mix(k, k * .45, isBlob));
         vec3 cc = mix(c * 1.25 + .04, bubbleColor(c, g.a), isBlob);
-        cc = mix(cc, soloCol, solo);
         float w = exp(-max(sd, 0.) / pixelSize * 3.);
         dotCol += cc * w; wsum += w;
       }
@@ -209,7 +209,6 @@ document.documentElement.style.setProperty("--zoom-ink", C.bandInk);
       float here = step(gHere.a, .985);
       vec3 paper = ${C.paper};
       vec3 under = mix(paper, bubbleColor(texture(tex, zuv).rgb, gHere.a) * .42, here);
-      under = mix(under, soloBg, solo);
       o = vec4(mix(under, ink, shape), 1.);
     }`;
 
@@ -406,20 +405,24 @@ new ResizeObserver(fit).observe(lavaCanvas);
 /* ═══════════ Zoom-Übergang („lean in closer“) ═══════════
    Ein kleiner Scroll nach unten startet eine Animation, die von selbst zu Ende läuft:
    - Ein Blob wird ausgesucht, der Zoom läuft auf zwei benachbarte Rasterpunkte in seiner Mitte.
-   - Alle anderen Punkte verschwinden, die zwei werden groß, gleich groß und einfarbig (--zoom-color).
-   - Dann springt die Seite zum nächsten Bereich. Dort liegen zwei Kreise (.dot) genau an derselben Stelle → nahtlos.
+   - Die zwei Punkte wachsen auf volle Größe; alles andere bleibt so, wie die Lampe es zeichnet.
+   - Dann springt die Seite zum nächsten Bereich und die Lampe zieht dorthin um: Sie läuft vergrößert hinter dem Inhalt weiter.
+     Die zwei Kreise dort (.dot) liegen genau auf den zwei Punkten.
      Im linken Kreis steht das Bild, im rechten der Text.
    Auf hohen, schmalen Bildschirmen liegen die zwei Punkte übereinander statt nebeneinander.
    Scrollt man von dort wieder hoch in den Hero, läuft dasselbe rückwärts.
    p = 0 (normale Ansicht) bis 1 (zwei große Punkte). */
-const ZOOM = { duration: 1.5, back: 1.1, ease: 1.2, slow: 1 };   // Sekunden vor/zurück, Zoom-Kurve, Tempo der Lampe währenddessen (1 = läuft normal weiter)
+const ZOOM = { duration: 1.5, back: 1.1, ease: 1.2, slow: 1, hold: .45 };   // Sekunden vor/zurück, Zoom-Kurve, Tempo der Lampe beim Zoomen (1 = normal) und danach hinter dem Text
 const hero = lavaCanvas.parentElement;
 const nextSection = document.querySelector(hero.dataset.zoomTo || "#about");
 let state = scrollY > 10 ? "below" : "top";      // top | forward | backward | below
 let p = 0, animStart = 0, target = null, focus = null, pick = null;
 const portrait = matchMedia("(max-aspect-ratio: 11/10)");      // hoch und schmal → Punkte übereinander (gleiche Regel wie im CSS)
-const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
-const SOLO_COL = hex(C.band), SOLO_BG = hex(C.bg);
+// Nach dem Zoom zieht die Lampe (das Canvas) in den nächsten Bereich um und läuft dort weiter:
+// Was man in „Über mich" sieht, sind also die echten, vergrößerten Punkte der Lampe.
+const live = !reduce && nextSection && nextSection.classList.contains("dots");
+const toBand = () => { if (live && lavaCanvas.parentElement !== nextSection) { nextSection.prepend(lavaCanvas); nextSection.classList.add("live"); } };
+const toHero = () => { if (lavaCanvas.parentElement !== hero) { hero.prepend(lavaCanvas); nextSection.classList.remove("live"); } };
 const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const jump = y => { const h = document.documentElement, old = h.style.scrollBehavior; h.style.scrollBehavior = "auto"; scrollTo(0, y); h.style.scrollBehavior = old; };
 const nextTop = () => nextSection ? Math.round(nextSection.getBoundingClientRect().top + scrollY) : innerHeight;
@@ -440,7 +443,7 @@ function start(dir) {
   if (reduce || !nextSection || state === "forward" || state === "backward") return;
   state = dir; animStart = performance.now();
   if (dir === "forward") { target = pickTarget(); focus = null; pick = null; jump(0); }
-  else { p = 1; hero.style.setProperty("--p", "1"); jump(0); }   // rückwärts: Hero sofort in Bandfarbe zeigen (kein Aufblitzen), dann herauszoomen
+  else { p = 1; hero.style.setProperty("--p", "1"); toHero(); jump(0); }   // rückwärts: Hero sofort in Bandfarbe zeigen (kein Aufblitzen), dann herauszoomen
 }
 if (!reduce && nextSection) {
   const busy = () => state === "forward" || state === "backward";
@@ -477,7 +480,7 @@ function frame(now) {
   if (state === "forward") {
     const t = Math.min(1, (now - animStart) / 1000 / ZOOM.duration); p = easeInOut(t);
     if (scrollY !== 0) jump(0);
-    if (t >= 1) { p = 0; state = "below"; jump(nextTop()); nextSection.classList.remove("arrive"); void nextSection.offsetWidth; nextSection.classList.add("arrive"); }        // angekommen: zum nächsten Bereich springen, Hero zurücksetzen
+    if (t >= 1) { p = 0; state = "below"; toBand(); jump(nextTop()); nextSection.classList.remove("arrive"); void nextSection.offsetWidth; nextSection.classList.add("arrive"); }        // angekommen: zum nächsten Bereich springen, Hero zurücksetzen
   } else if (state === "backward") {
     const t = Math.min(1, (now - animStart) / 1000 / ZOOM.back); p = 1 - easeInOut(t);
     if (!target) target = pickTarget();
@@ -486,16 +489,20 @@ function frame(now) {
   }
   hero.style.setProperty("--p", p.toFixed(4));
 
-  if ((view.visible || state !== "top") && !document.hidden) {
-    const moving = state === "forward" || state === "backward";
-    const sdt = dt * SETTINGS.speed * (reduce ? .2 : 1) * (moving ? ZOOM.slow : 1);   // Lampe läuft weiter, nur etwas ruhiger
+  const moving = state === "forward" || state === "backward";
+  const held = live && state === "below";                     // Lampe steht vergrößert hinter „Über mich"
+  if (held) toBand();
+  if ((view.visible || moving) && !document.hidden) {
+    const pv = held ? 1 : p;
+    const sdt = dt * SETTINGS.speed * (reduce ? .2 : 1) * (moving ? ZOOM.slow : held ? ZOOM.hold : 1);
     simTime += sdt;
     for (let k = 0; k < 2; k++) simulate(sdt / 2, simTime);
     packBlobs();
 
     const W = lavaCanvas.width, H = lavaCanvas.height;
     const dpr = W / lavaCanvas.clientWidth, cell = SETTINGS.dot * dpr;
-    if (moving && target && !focus) {
+    if ((moving || held) && !focus) {
+      if (!target) target = pickTarget();
       const [nx, ny] = blobScreen(target);
       // zwei Nachbarpunkte um die Blob-Mitte aussuchen (Schachbrett: nur Zellen mit gerader Summe haben einen Punkt)
       const up = portrait.matches;
@@ -509,22 +516,21 @@ function frame(now) {
     const dotEl = nextSection && nextSection.querySelector(".dot");
     const d = (dotEl ? dotEl.offsetWidth : Math.min(innerWidth * .43, innerHeight * .78)) * dpr;   // Durchmesser in Gerätepixeln
     const maxZoom = d / (1.8 * cell);                         // ein Punkt ist am Ende 1,8 Zellen breit (Radius .9)
-    const e = Math.pow(p, ZOOM.ease);
+    const e = Math.pow(pv, ZOOM.ease);
     const zoom = Math.exp(e * Math.log(maxZoom));
-    const slide = p * p * (3 - 2 * p);                         // der Fokus wandert währenddessen in die Bildmitte
+    const slide = pv * pv * (3 - 2 * pv);                         // der Fokus wandert währenddessen in die Bildmitte
     const ax = f[0] + (W / 2 - f[0]) * slide, ay = f[1] + (H / 2 - f[1]) * slide;
-    const solo = Math.min(1, Math.max(0, (p - .5) / .42));
+    const grow = Math.min(1, Math.max(0, (pv - .45) / .5));
 
     view.render((gl, prog, U) => {
       gl.uniform2f(U(prog, "resolution"), W, H);
       gl.uniform1f(U(prog, "pixelSize"), cell);
-      gl.uniform1f(U(prog, "gooeyness"), SETTINGS.goo * (1 - p));     // beim Zoomen verschmelzen die Punkte weniger → klare runde Punkte
+      gl.uniform1f(U(prog, "gooeyness"), SETTINGS.goo * (1 - pv));     // beim Zoomen verschmelzen die Punkte weniger → klare runde Punkte
       gl.uniform1f(U(prog, "enabled"), 1);
       gl.uniform2f(U(prog, "focus"), f[0], f[1]);
       gl.uniform2f(U(prog, "anchor"), ax, ay);
       gl.uniform2f(U(prog, "pickA"), pk[0], pk[1]); gl.uniform2f(U(prog, "pickB"), pk[2], pk[3]);
-      gl.uniform1f(U(prog, "solo"), solo * solo * (3 - 2 * solo));
-      gl.uniform3f(U(prog, "soloCol"), ...SOLO_COL); gl.uniform3f(U(prog, "soloBg"), ...SOLO_BG);
+      gl.uniform1f(U(prog, "grow"), grow * grow * (3 - 2 * grow));
       gl.uniform1f(U(prog, "zoom"), zoom);
     });
   }

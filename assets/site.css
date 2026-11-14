@@ -106,6 +106,13 @@ section { padding: var(--s10) clamp(24px, 4vw, 72px); border-bottom: 1px solid v
   .band.dots .about .text br { display: none; }
   .band.dots .about .text p { font-size: calc(var(--d) * .046); }
 }
+/* Sobald die Lampe hinter dem Bereich liegt (.live), sind die Kreise durchsichtig: man sieht die echten Punkte der Lampe.
+   Ohne Lampe (z. B. bei „Bewegung reduzieren") bleiben sie als einfarbige Kreise sichtbar. */
+.band.dots > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.band.dots .about { position: relative; z-index: 1; }
+.band.dots .sec-label { z-index: 1; }
+.band.dots.live .dot { background: transparent; }
+.band.dots.live .text { text-shadow: 0 1px 20px rgba(0,0,0,.28); }
 /* Ankommen nach dem Zoom: Bild und Text blenden in den Punkten ein (Klasse setzt assets/lava-hero.js) */
 .band.arrive .dot > *, .band.arrive .sec-label { animation: arrive .55s ease both; }
 @keyframes arrive { from { opacity: 0; } }
