@@ -419,10 +419,10 @@ new ResizeObserver(fit).observe(lavaCanvas);
    - Dann springt die Seite zum nächsten Bereich und die Lampe zieht dorthin um: Sie fließt hinter dem Inhalt weiter.
    Scrollt man von dort wieder hoch in den Hero, läuft dasselbe rückwärts.
    p = 0 (normale Ansicht mit Raster) bis 1 (nah und weich). */
-const ZOOM = { duration: 1.5, back: 1.1, ease: 1.1, depth: 6, blur: .16, slow: 1.4, hold: .8 };
+const ZOOM = { duration: 1.5, back: 1.1, ease: 1.1, depth: 6, blur: .16, slow: 3, hold: 3.5 };
 // duration/back: Sekunden vor/zurück · depth: wie nah (6 = 6-fach; größer = näher, man sieht nur noch einen Ausschnitt des Blobs)
 // blur: Stärke des Weichzeichners als Anteil der Bildhöhe (.16 = sehr weich, größer = noch weicher)
-// slow: Tempo der Lampe beim Zoomen · hold: Tempo danach hinter dem Text (1 = normal)
+// slow: Tempo der Lampe beim Zoomen · hold: Tempo danach hinter dem Text (1 = normal; nah dran braucht es mehr, sonst sieht man kaum Bewegung)
 const hero = lavaCanvas.parentElement;
 const nextSection = document.querySelector(hero.dataset.zoomTo || "#about");
 let state = scrollY > 10 ? "below" : "top";      // top | forward | backward | below
@@ -504,7 +504,8 @@ function frame(now) {
     const pv = held ? 1 : p;
     const sdt = dt * SETTINGS.speed * (reduce ? .2 : 1) * (moving ? ZOOM.slow : held ? ZOOM.hold : 1);
     simTime += sdt;
-    for (let k = 0; k < 2; k++) simulate(sdt / 2, simTime);
+    const steps = Math.max(2, Math.ceil(sdt / .012));          // bei hohem Tempo in mehr kleinen Schritten rechnen, damit die Physik stabil bleibt
+    for (let k = 0; k < steps; k++) simulate(sdt / steps, simTime);
     packBlobs();
 
     const W = lavaCanvas.width, H = lavaCanvas.height;

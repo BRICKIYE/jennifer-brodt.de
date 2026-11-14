@@ -13,6 +13,7 @@
     tilt: 1,       // Hero: Schräglage der Balken in Grad (abwechselnd links/rechts)
     move: .6,      // Sekunden: Wechsel zwischen zwei Stationen
     spin: 7,       // Drehung unterwegs, in Grad
+    turn: 180,     // Drehung beim Flug aus dem Hero zu „ich bin" (180 = halbe Umdrehung)
     trigger: .68,  // eine Station ist dran, sobald sie so weit oben im Bild steht (0 = ganz oben, 1 = ganz unten)
   };
 
@@ -30,6 +31,7 @@
     const pad = parseFloat(getComputedStyle(h1).fontSize) * M.pad;
     [...lines.values()].forEach((L, i) => {
       const b = document.createElement("span"); b.className = "line-bar"; b.setAttribute("aria-hidden", "true");
+      b.dataset.rot = i % 2 ? M.tilt : -M.tilt;
       b.style.cssText = `left:${L.l - pad}px; top:${L.top + L.h * .05}px; width:${L.r - L.l + pad * 2}px; height:${L.h * .9}px; transform:rotate(${i % 2 ? M.tilt : -M.tilt}deg)`;
       h1.appendChild(b);
     });
@@ -67,7 +69,34 @@
     for (let k = 1; k < stations.length; k++) if (stations[k].el.getBoundingClientRect().top < innerHeight * M.trigger) i = k;
     return i;
   }
+  // Flug aus dem Hero: Der Balken der letzten Zeile bleibt beim Zoom im Bild, dreht sich und landet unter „ich bin".
+  // Gesteuert vom Zoom der Lampe (--p am Hero: 0 = Hero, 1 = angekommen), läuft also auch rückwärts.
+  let home = null;   // Position des letzten Zeilenbalkens im Hero (gemerkt, solange nicht gezoomt wird)
+  function flight(p) {
+    const last = h1.querySelector(".line-bar:last-child");
+    if (!last) return false;
+    if (p <= 0) {
+      const r = h1.getBoundingClientRect();
+      if (scrollY < 4) home = { x: r.left + last.offsetLeft, y: r.top + last.offsetTop, w: last.offsetWidth, h: last.offsetHeight, rot: +last.dataset.rot || 0 };
+      last.style.visibility = "";
+      return false;
+    }
+    if (!home) return false;
+    const S = stations[0], t = S.rect(), top = band.getBoundingClientRect().top;
+    const to = { ...t, y: t.y - top };                       // wo „ich bin" steht, sobald der Bereich oben im Bild ist
+    const e = ease(Math.min(1, p / .92));
+    const r = { x: lerp(home.x, to.x, e), y: lerp(home.y, to.y, e), w: lerp(home.w, to.w, e), h: lerp(home.h, to.h, e) };
+    const rot = lerp(home.rot, S.rot + M.turn, e);
+    last.style.visibility = "hidden";
+    at = 0; tween = null; cur = { ...r, rot: S.rot };
+    bar.style.opacity = 1; bar.classList.remove("ink");
+    bar.style.width = r.w + "px"; bar.style.height = r.h + "px";
+    bar.style.transform = `translate(${r.x}px, ${r.y}px) rotate(${rot}deg)`;
+    return true;
+  }
+
   function frame(now) {
+    if (flight(parseFloat(hero.style.getPropertyValue("--p")) || 0)) { requestAnimationFrame(frame); return; }
     const w = wanted();
     if (w !== at) {
       if (w >= 0) {
