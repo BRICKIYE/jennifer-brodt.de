@@ -18,7 +18,7 @@ const C = {
   wrapGap: 44,        // Extra-Abstand beim Herumlaufen von der letzten zur ersten
   cameraZ: 30,        // Abstand der Kamera zur Wand
   wallAngle: -.25,    // Schräglage der Wand
-  lerp: reduce ? 1 : .08, // Trägheit der Kamerafahrt (kleiner = träger)
+  speed: 5.5,         // Tempo der Kamerafahrt (größer = schneller, 5.5 ≈ eine halbe Sekunde pro Poster)
   tilt: .05,          // wie stark die Maus die Kamera kippt
 };
 
@@ -75,7 +75,7 @@ const groups = items.map((p, i) => {
 
 // ── Steuerung ──
 const n = items.length;
-let current = 0, target = 0, virtual = 0, last = 0, camZ = C.cameraZ, active = -1;
+let current = 0, target = 0, virtual = 0, last = 0, camZ = C.cameraZ, active = -1, lastT = performance.now();
 const mouse = { x: 0, y: 0 };
 const el = id => document.getElementById(id);
 const wipe = node => { node.classList.remove("wipe"); void node.offsetWidth; node.classList.add("wipe"); };
@@ -105,10 +105,20 @@ const start = items.findIndex(p => "#" + p.id === location.hash);
 if (start > 0) step(start, true); else show(0, false);
 
 const throttle = (ms, dir) => { const now = performance.now(); if (now - last < ms) return; last = now; step(dir); };
+// Mausrad und Trackpad: Ein Wisch = ein Poster. Wir sammeln die Bewegung, lösen einen Schritt aus und
+// warten dann, bis der Schwung (Trackpad-Trägheit) vorbei ist, damit nicht gleich das nächste Poster mitspringt.
+const W = { acc: 0, lastEvent: 0, lockedAt: 0, locked: false, lastMag: 0 };
 addEventListener("wheel", e => {
-  const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-  if (Math.abs(d) < 35) return;
-  throttle(350, d > 0 ? 1 : -1);
+  const now = performance.now();
+  const d = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 16 : 1);
+  const mag = Math.abs(d);
+  if (now - W.lastEvent > 160) { W.acc = 0; }                        // neue Geste
+  // Sperre löst sich, wenn es kurz still war oder die Bewegung wieder deutlich stärker wird (neuer Wisch im Schwung)
+  if (W.locked && (now - W.lastEvent > 140 || (mag > W.lastMag * 1.8 && mag > 30 && now - W.lockedAt > 250) || now - W.lockedAt > 900)) W.locked = false;
+  W.lastEvent = now; W.lastMag = mag;
+  if (W.locked) return;
+  W.acc += d;
+  if (Math.abs(W.acc) > 40) { step(W.acc > 0 ? 1 : -1); W.locked = true; W.lockedAt = now; W.acc = 0; }
 }, { passive: true });
 addEventListener("keydown", e => {
   if (["ArrowRight", "ArrowDown", "PageDown"].includes(e.key)) throttle(200, 1);
@@ -128,32 +138,66 @@ el("g-next").addEventListener("click", () => step(1));
 el("g-prev").addEventListener("click", () => step(-1));
 // Auf breiten Bildschirmen steht links der Text: Das Poster rückt in die rechte Bildhälfte (Anteil der Breite, der fürs Poster bleibt)
 const free = () => innerWidth > 800 ? .68 : 1;
+// Serien sind breit: Sie dürfen die ganze Breite nutzen (auch links, über dem Textbereich) und stehen mittig, aber oberhalb des Textes.
+const spread = i => !!items[i].serie && innerWidth > 800;
+const shiftOf = i => spread(i) ? 0 : innerWidth * (1 - free()) / 2;
+let shiftNow = 0;
+const applyShift = () => { camera.setViewOffset(innerWidth, innerHeight, -shiftNow, 0, innerWidth, innerHeight); camera.updateProjectionMatrix(); };   // verschiebt das Bild seitlich, ohne die Perspektive zu ändern
 function fit() {
   camera.aspect = innerWidth / innerHeight;
-  const shift = innerWidth * (1 - free()) / 2;
-  camera.setViewOffset(innerWidth, innerHeight, -shift, 0, innerWidth, innerHeight);   // verschiebt das Bild nach rechts, ohne die Perspektive zu ändern
-  camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  computeFits();
+  shiftNow = shiftOf(active); applyShift();
 }
 addEventListener("resize", fit);
+
+// Abstand der Kamera so wählen, dass die ganze Arbeit (auch die schräge Wand) sichtbar bleibt.
+// Wir probieren Abstände aus, projizieren die Ecken der Arbeit auf den Bildschirm und nehmen den kleinsten, bei dem alles im erlaubten Bereich liegt.
+const probe = new THREE.PerspectiveCamera(45, 1, .1, 1000);
+let fits = [];
+function computeFits() {
+  const W = innerWidth, H = innerHeight, wide = W > 800;
+  probe.aspect = camera.aspect; probe.updateProjectionMatrix();
+  gallery.updateMatrixWorld(true);
+  fits = items.map((_, i) => {
+    // erlaubter Bereich in Pixeln (Platz für Kopfzeile, Text links, Knöpfe unten)
+    probe.setViewOffset(W, H, -shiftOf(i), 0, W, H);
+    const xMin = spread(i) ? W * .03 : wide ? W * (1 - free()) + W * .02 : W * .05, xMax = W * (wide ? .97 : .95);
+    const yMin = spread(i) ? 70 : wide ? 84 : 96, yMax = H - (spread(i) ? Math.min(205, H * .3) : wide ? 96 : 190);
+    const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sy]) => new THREE.Vector3(pos[i] + sx * widths[i] / 2, sy * heights[i] / 2, 0));
+    const world = corners.map(v => gallery.localToWorld(v.clone()));
+    const ok = z => {
+      probe.position.set(pos[i] * Math.cos(C.wallAngle), 0, z - pos[i] * Math.sin(C.wallAngle));
+      probe.rotation.set(0, 0, 0); probe.updateMatrixWorld(true);
+      return world.every(v => {
+        const q = v.clone().project(probe), px = (q.x * .5 + .5) * W, py = (1 - (q.y * .5 + .5)) * H;
+        return px >= xMin && px <= xMax && py >= yMin && py <= yMax;
+      });
+    };
+    let lo = 14, hi = 260;
+    if (ok(lo)) return lo;
+    for (let k = 0; k < 28; k++) { const mid = (lo + hi) / 2; if (ok(mid)) hi = mid; else lo = mid; }
+    return hi;
+  });
+}
+const fitZ = i => fits[i] ?? C.cameraZ;
 fit();
+camZ = fitZ(active);   // gleich im richtigen Abstand starten, ohne Anfahrt
 
-// Auf schmalen Bildschirmen weiter weg gehen, damit die ganze Arbeit ins Bild passt
-const fitZ = i => {
-  const need = widths[i] * 1.12 / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect * free());
-  return Math.max(C.cameraZ, need);
-};
-
-function frame() {
+function frame(now = performance.now()) {
   requestAnimationFrame(frame);
-  current += (target - current) * C.lerp;
-  camZ += (fitZ(active) - camZ) * Math.min(1, C.lerp * 1.2);
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+  const k = reduce ? 1 : 1 - Math.exp(-dt * C.speed);               // gleiche Geschwindigkeit bei 60 und 120 Hz
+  current += (target - current) * k;
+  camZ += (fitZ(active) - camZ) * (reduce ? 1 : 1 - Math.exp(-dt * C.speed * .8));
   scene.fog.near = camZ + 8; scene.fog.far = camZ + 105;   // der Nebel beginnt hinter dem aktuellen Poster, es selbst bleibt klar
+  const want = shiftOf(active);
+  if (Math.abs(want - shiftNow) > .2) { shiftNow += (want - shiftNow) * (reduce ? 1 : 1 - Math.exp(-dt * C.speed * .8)); applyShift(); }
   camera.position.x = current * Math.cos(C.wallAngle);
   camera.position.z = camZ - current * Math.sin(C.wallAngle);
   groups.forEach((g, i) => { g.position.x = pos[i] + Math.round((current - pos[i]) / total) * total; });   // Reihe läuft im Kreis
-  camera.rotation.x += (mouse.y * C.tilt - camera.rotation.x) * .08;
-  camera.rotation.y += (-mouse.x * C.tilt - camera.rotation.y) * .08;
+  camera.rotation.x += (mouse.y * C.tilt - camera.rotation.x) * k * .6;
+  camera.rotation.y += (-mouse.x * C.tilt - camera.rotation.y) * k * .6;
   renderer.render(scene, camera);
 }
 frame();
