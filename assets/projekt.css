@@ -1,0 +1,46 @@
+/* Nur für Projektseiten (zusätzlich zu site.css und ueber.css). Aufbau: _layouts/projekt.html */
+.projekt section > * { max-width: none; }
+.p-head { padding-top: var(--s9); padding-bottom: var(--s8); border-bottom: 0; }
+.p-head h1 { font-size: clamp(56px, 9vw, 150px); line-height: .92; letter-spacing: -.05em; font-weight: 500; }
+/* Titel mit Textmarker, wie die Überschriften auf der Startseite */
+.p-head .mark { background: linear-gradient(var(--neon), var(--neon)) no-repeat 0 62% / 100% 78%; padding: 0 .08em; margin-left: -.08em; }
+.p-head .lead { margin-top: var(--s6); font-size: clamp(22px, 2.2vw, 34px); line-height: 1.22; letter-spacing: -.025em; max-width: 26em; }
+.p-head .lead .accent { font-size: 1.08em; }
+
+.p-hero { margin: 0; border-block: 1px solid var(--line); background: #0e0e10; }
+.p-hero img { display: block; width: 100%; height: auto; max-height: 86vh; object-fit: cover; }
+
+.p-facts { padding-block: var(--s7); }
+.p-facts dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s6); margin: 0; }
+.p-facts dt { margin-bottom: var(--s2); }
+.p-facts dd { margin: 0; font-size: 18px; letter-spacing: -.01em; }
+
+/* Abschnitt: links Text (bleibt beim Scrollen stehen), rechts Bilder */
+.p-block { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s8); align-items: start; }
+.p-block .p-text { position: sticky; top: var(--s8); }
+.p-block h2 { font-size: clamp(30px, 3.2vw, 48px); line-height: 1.04; letter-spacing: -.035em; font-weight: 500; margin: var(--s4) 0 var(--s5); }
+.p-block h2 .accent { font-size: 1.08em; }
+.p-block p { font-size: clamp(17px, 1.25vw, 20px); line-height: 1.5; color: var(--ink-2); max-width: 34em; }
+.p-block p + p { margin-top: var(--s4); }
+.p-block.wide { grid-template-columns: 1fr; }
+.p-block.wide .p-text { position: static; }
+.p-media { display: grid; gap: var(--s5); }
+.p-media.n2, .p-media.n3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.p-block.wide .p-media.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.p-media figure { margin: 0; background: var(--rail); display: grid; }
+.p-media img { display: block; width: 100%; height: auto; }
+.p-media figcaption { padding: var(--s3) var(--s4); }
+
+.p-next { padding-block: var(--s10); }
+.p-next a { display: grid; gap: var(--s3); }
+.p-next strong { font-size: clamp(40px, 6vw, 96px); font-weight: 500; letter-spacing: -.045em; line-height: 1; transition: color .2s; }
+.p-next a:hover strong { color: var(--pink); }
+
+@media (max-width: 1080px) {
+  .p-block { grid-template-columns: 1fr; gap: var(--s6); }
+  .p-block .p-text { position: static; }
+  .p-block.wide .p-media.n3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) { .p-media.n2, .p-media.n3, .p-block.wide .p-media.n3 { grid-template-columns: 1fr; } }
+/* Ein einzelnes Bild im breiten Abschnitt: nicht über die ganze Breite, sonst wird es riesig */
+.p-block.wide .p-media.n1 { max-width: 760px; }

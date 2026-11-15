@@ -1,0 +1,100 @@
+{%- assign t = site.data.texte['de'] -%}
+{%- capture home %}/basis.html{% endcapture -%}
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.titel }} – Jennifer Brodt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  <link rel="stylesheet" href="{{ '/assets/ueber.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  <link rel="stylesheet" href="{{ '/assets/projekt.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+</head>
+<body>
+  {%- capture sprachen -%}{%- endcapture -%}   <!-- Projektseiten gibt es vorerst nur auf Deutsch -->
+  <div class="frame no-rail">
+
+    <!-- ═══ LINKS: Navigation (wie auf der Startseite) ═══ -->
+    <aside class="left">
+      <div class="top">
+        <a class="name" href="{{ home | relative_url }}">Jennifer Brodt<span>{{ t.beruf }}</span></a>
+        {{ sprachen }}
+      </div>
+      <ul class="nav">
+        <li><a href="{{ '/ueber-mich.html' | relative_url }}">{{ t.nav.about }}</a></li>
+        <li><a href="{{ home | relative_url }}#skills">{{ t.nav.skills }}</a></li>
+        <li><a class="active" href="{{ home | relative_url }}#work">{{ t.nav.work }}</a></li>
+        <li><a href="{{ home | relative_url }}#contact">{{ t.nav.contact }}</a></li>
+      </ul>
+      <div class="socials label"><a href="#">Instagram</a><a href="#">LinkedIn</a><a href="#">Behance</a><a href="{{ '/notizen/' | relative_url }}">{{ t.nav.notes }}</a></div>
+    </aside>
+
+    <main id="top">
+      <nav class="mobilebar label" aria-label="Navigation">
+        <a class="name" href="{{ home | relative_url }}">Jennifer Brodt</a>
+        {{ sprachen }}
+        <a href="{{ '/ueber-mich.html' | relative_url }}">{{ t.nav.about }}</a><a class="active" href="{{ home | relative_url }}#work">{{ t.nav.work }}</a><a href="{{ home | relative_url }}#contact">{{ t.nav.contact }}</a>
+      </nav>
+
+      <!-- ═══ Projektseite. Inhalte stehen in _projekte/<name>.md (oben die Angaben, darunter die Abschnitte) ═══ -->
+      <article class="projekt">
+        <section class="p-head">
+          <div class="sec-label label faint"><a href="{{ home | relative_url }}#work">← {{ t.nav.work }}</a><span>{{ page.art }} · {{ page.jahr }}</span></div>
+          <h1><span class="mark">{{ page.titel }}</span></h1>
+          <p class="lead">{{ page.kurz | replace: '<em>', '<span class="accent">' | replace: '</em>', '</span>' }}</p>
+        </section>
+
+        {%- if page.bild %}
+        <figure class="p-hero"><img src="{{ '/bilder/projekte/' | append: page.slug | append: '/' | append: page.bild | relative_url }}" alt="{{ page.titel }}"></figure>
+        {%- endif %}
+
+        <section class="p-facts">
+          <dl>
+            {%- for f in page.fakten %}
+            <div><dt class="label faint">{{ f.name }}</dt><dd>{{ f.wert }}</dd></div>
+            {%- endfor %}
+          </dl>
+        </section>
+
+        {%- for a in page.abschnitte %}
+        <section class="p-block{% if a.breit %} wide{% endif %}">
+          <div class="p-text">
+            <div class="label faint">{{ forloop.index | prepend: '0' }} / {{ a.label }}</div>
+            <h2>{{ a.titel | replace: '<em>', '<span class="accent">' | replace: '</em>', '</span>' }}</h2>
+            {%- for absatz in a.text %}
+            <p>{{ absatz }}</p>
+            {%- endfor %}
+          </div>
+          {%- if a.bilder %}
+          <div class="p-media n{{ a.bilder | size }}">
+            {%- for b in a.bilder %}
+            <figure><img src="{{ '/bilder/projekte/' | append: page.slug | append: '/' | append: b.datei | relative_url }}" alt="{{ b.alt }}" loading="lazy">{% if b.text %}<figcaption class="label faint">{{ b.text }}</figcaption>{% endif %}</figure>
+            {%- endfor %}
+          </div>
+          {%- endif %}
+        </section>
+        {%- endfor %}
+
+        {{ content }}
+
+        <!-- Weiter zum nächsten Projekt (oder zurück zur Übersicht, wenn es das letzte ist) -->
+        {%- assign liste = site.projekte | sort: 'reihenfolge' -%}
+        {%- assign weiter = nil -%}
+        {%- for p in liste %}{% if p.url == page.url %}{% assign i = forloop.index0 | plus: 1 %}{% assign weiter = liste[i] %}{% endif %}{% endfor -%}
+        <section class="p-next">
+          {%- if weiter %}
+          <a href="{{ weiter.url | relative_url }}"><span class="label faint">Nächstes Projekt</span><strong>{{ weiter.titel }} <span class="accent">→</span></strong></a>
+          {%- else %}
+          <a href="{{ home | relative_url }}#work"><span class="label faint">Zurück</span><strong>Alle <span class="accent">Arbeiten</span> →</strong></a>
+          {%- endif %}
+        </section>
+      </article>
+
+      <footer class="label faint"><span>© {{ site.time | date: "%Y" }} Jennifer Brodt</span><a href="#">{{ t.impressum }}</a></footer>
+    </main>
+  </div>
+</body>
+</html>

@@ -97,7 +97,7 @@
         <div class="track" id="track">
           {%- for w in t.arbeiten %}
           {%- if w.bild %}
-          <a class="card" href="#"><div class="img"><img src="{{ '/bilder/' | append: w.bild | relative_url }}" alt="{{ w.titel }}" loading="lazy"></div><div class="meta"><h3>{{ w.titel }}</h3><span class="label faint">{{ w.jahr }}</span></div><p class="label muted">{{ w.art }}</p></a>
+          <a class="card" href="{% if w.link %}{{ w.link | relative_url }}{% else %}#{% endif %}"><div class="img"><img src="{{ '/bilder/' | append: w.bild | relative_url }}" alt="{{ w.titel }}" loading="lazy"></div><div class="meta"><h3>{{ w.titel }}</h3><span class="label faint">{{ w.jahr }}</span></div><p class="label muted">{{ w.art }}</p></a>
           {%- else %}
           <div class="card soon"><div class="img"><span class="label faint">{{ t.bald }}</span></div><div class="meta"><h3>{{ w.titel }}</h3></div><p class="label muted">{{ w.art }}</p></div>
           {%- endif %}

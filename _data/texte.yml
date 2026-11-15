@@ -55,7 +55,7 @@ de:
   weiter: Weiter
   bald: Bald
   arbeiten:
-    - { titel: eduarto, jahr: 2024, art: UX/UI · Lern-App, bild: eduarto.jpg }
+    - { titel: eduarto, jahr: 2024, art: UX/UI · Lern-App, bild: eduarto.jpg, link: /projekte/eduarto/ }   # link = Projektseite (Datei in _projekte/)
     - { titel: TikTok Algorithmus, jahr: 2022, art: Infografik · Poster, bild: tiktok-algorithmus.jpg }
     - { titel: Telephone Evolution, jahr: 2021, art: Illustration, bild: telefon-evolution.jpg }
     - { titel: Fading Horizons, jahr: 2024, art: Experiment · Print, bild: collage-1.jpg }
@@ -128,7 +128,7 @@ en:
   weiter: Next
   bald: Soon
   arbeiten:
-    - { titel: eduarto, jahr: 2024, art: UX/UI · Learning app, bild: eduarto.jpg }
+    - { titel: eduarto, jahr: 2024, art: UX/UI · Learning app, bild: eduarto.jpg, link: /projekte/eduarto/ }
     - { titel: TikTok Algorithm, jahr: 2022, art: Infographic · Poster, bild: tiktok-algorithmus.jpg }
     - { titel: Telephone Evolution, jahr: 2021, art: Illustration, bild: telefon-evolution.jpg }
     - { titel: Fading Horizons, jahr: 2024, art: Experiment · Print, bild: collage-1.jpg }

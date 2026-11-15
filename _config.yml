@@ -18,6 +18,12 @@ kramdown:
   syntax_highlighter_opts:
     disable: true
 
+# Projektseiten: jede Datei in _projekte/ wird eine Seite unter /projekte/<name>/
+collections:
+  projekte:
+    output: true
+    permalink: /projekte/:name/
+
 # Jede Notiz bekommt automatisch das Notiz-Layout
 defaults:
   - scope:
