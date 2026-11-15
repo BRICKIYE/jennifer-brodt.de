@@ -56,9 +56,9 @@ de:
   bald: Bald
   arbeiten:
     - { titel: eduarto, jahr: 2024, art: UX/UI · Lern-App, bild: eduarto.jpg, link: /projekte/eduarto/ }   # link = Projektseite (Datei in _projekte/)
-    - { titel: TikTok Algorithmus, jahr: 2022, art: Infografik · Poster, bild: tiktok-algorithmus.jpg }
-    - { titel: Telephone Evolution, jahr: 2021, art: Illustration, bild: telefon-evolution.jpg }
-    - { titel: Fading Horizons, jahr: 2024, art: Experiment · Print, bild: collage-1.jpg }
+    - { titel: TikTok Algorithmus, jahr: 2022, art: Infografik · Poster, bild: tiktok-algorithmus.jpg, link: /poster.html#tiktok-algorithmus }
+    - { titel: Telephone Evolution, jahr: 2021, art: Illustration, bild: telefon-evolution.jpg, link: /poster.html#telephone-evolution }
+    - { titel: Fading Horizons, jahr: 2024, art: Experiment · Print, bild: collage-1.jpg, link: /poster.html#fading-horizons }
     - { titel: Foto, art: Portrait · Produkt }
     - { titel: Video, art: Kurzvideos · Schnitt }
     - { titel: Social Media, art: Content · Kampagnen }
@@ -129,9 +129,9 @@ en:
   bald: Soon
   arbeiten:
     - { titel: eduarto, jahr: 2024, art: UX/UI · Learning app, bild: eduarto.jpg, link: /projekte/eduarto/ }
-    - { titel: TikTok Algorithm, jahr: 2022, art: Infographic · Poster, bild: tiktok-algorithmus.jpg }
-    - { titel: Telephone Evolution, jahr: 2021, art: Illustration, bild: telefon-evolution.jpg }
-    - { titel: Fading Horizons, jahr: 2024, art: Experiment · Print, bild: collage-1.jpg }
+    - { titel: TikTok Algorithm, jahr: 2022, art: Infographic · Poster, bild: tiktok-algorithmus.jpg, link: /en/poster.html#tiktok-algorithmus }
+    - { titel: Telephone Evolution, jahr: 2021, art: Illustration, bild: telefon-evolution.jpg, link: /en/poster.html#telephone-evolution }
+    - { titel: Fading Horizons, jahr: 2024, art: Experiment · Print, bild: collage-1.jpg, link: /en/poster.html#fading-horizons }
     - { titel: Photo, art: Portrait · Product }
     - { titel: Video, art: Short-form · Editing }
     - { titel: Social Media, art: Content · Campaigns }

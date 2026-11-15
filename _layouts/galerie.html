@@ -1,0 +1,61 @@
+{%- assign g = site.data.poster[page.lang] -%}
+{%- assign t = site.data.texte[page.lang] -%}
+{%- if page.lang == 'de' %}{% assign home = '/basis.html' %}{% else %}{% assign home = '/en/basis.html' %}{% endif -%}
+<!doctype html>
+<html lang="{{ page.lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ g.titel }}</title>
+  <link rel="alternate" hreflang="de" href="{{ page.url_de | relative_url }}">
+  <link rel="alternate" hreflang="en" href="{{ page.url_en | relative_url }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  <link rel="stylesheet" href="{{ '/assets/galerie.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  <script type="importmap">{ "imports": { "three": "{{ '/assets/vendor/three.module.min.js' | relative_url }}" } }</script>
+</head>
+<body class="galerie">
+  {%- capture sprachen -%}
+  <span class="lang label"><a href="{{ page.url_de | relative_url }}" hreflang="de" {% if page.lang == 'de' %}aria-current="page"{% endif %}>DE</a><a href="{{ page.url_en | relative_url }}" hreflang="en" {% if page.lang == 'en' %}aria-current="page"{% endif %}>EN</a></span>
+  {%- endcapture -%}
+
+  <div id="stage" aria-hidden="true"></div>
+
+  <header class="g-top">
+    <a class="g-back label" href="{{ home | relative_url }}#work">{{ g.zurueck }}</a>
+    <a class="name" href="{{ home | relative_url }}">Jennifer Brodt<span>{{ t.beruf }}</span></a>
+    {{ sprachen }}
+  </header>
+
+  <section class="g-info" aria-live="polite">
+    <div class="label faint g-count"><span id="g-nr">01</span> / {{ g.poster | size | prepend: '0' }}</div>
+    <h1><span class="mk" id="g-title"></span></h1>
+    <p class="label g-meta" id="g-meta"></p>
+    <p class="g-text" id="g-text"></p>
+  </section>
+
+  <nav class="g-ctrl" aria-label="{{ g.kopf }}">
+    <button type="button" id="g-prev" aria-label="{{ g.zurueck_knopf }}">←</button>
+    <button type="button" id="g-next" aria-label="{{ g.weiter }}">→</button>
+    <span class="label faint g-hint">{{ g.hinweis }}</span>
+  </nav>
+
+  <!-- Ohne WebGL oder JavaScript: einfache Liste aller Poster -->
+  <div class="g-fallback">
+    {%- for p in g.poster %}
+    <article id="{{ p.id }}">
+      <h2>{{ p.titel | replace: '<em>', '<span class="accent">' | replace: '</em>', '</span>' }}</h2>
+      <p class="label faint">{{ p.jahr }} · {{ p.art }}</p>
+      <div class="imgs">{% for b in p.bilder %}<img src="{{ '/bilder/poster/' | append: b.datei | relative_url }}" alt="{{ b.alt }}" loading="lazy">{% endfor %}</div>
+      <p>{{ p.text }}</p>
+    </article>
+    {%- endfor %}
+  </div>
+
+  <script type="application/json" id="g-data">{{ g | jsonify }}</script>
+  <script>document.body.dataset.bilder = "{{ '/bilder/poster/' | relative_url }}";</script>
+  <script type="module" src="{{ '/assets/poster-galerie.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+</body>
+</html>

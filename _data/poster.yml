@@ -1,0 +1,70 @@
+# Poster-Galerie (poster.html): alle Plakate im 3D-Karussell. Bilder liegen in bilder/poster/.
+# Neues Poster? Einen Eintrag kopieren und anpassen. b und h = Breite und Höhe des Bildes in Pixeln (für das Seitenverhältnis).
+# Eine Serie hat mehrere Bilder bei „bilder:", sie hängen dann nebeneinander.
+de:
+  titel: Poster – Jennifer Brodt
+  kopf: Poster
+  zurueck: ← Arbeiten
+  weiter: Weiter
+  zurueck_knopf: Zurück
+  hinweis: Scrollen, Pfeiltasten oder wischen
+  serie: Serie aus 3 Postern
+  poster:
+    - id: tiktok-algorithmus
+      titel: TikTok <em>Algorithmus</em>
+      jahr: 2022
+      art: Infografik · Poster
+      text: Eine texturierte Studie über algorithmische Abläufe und kulturelle Rückkopplung.
+      bilder:
+        - { datei: tiktok-algorithmus.jpg, b: 1412, h: 2000, alt: "Plakat Texturiert TikTok Algorithmus: Infografik mit Texturen zum Funktionsprinzip des Algorithmus" }
+    - id: telephone-evolution
+      titel: Telephone <em>Evolution</em>
+      jahr: 2021
+      art: Illustration · Poster
+      text: Eine visuelle Studie über Kommunikationsgeräte im Lauf der Zeit.
+      bilder:
+        - { datei: telephone-evolution.jpg, b: 2200, h: 1571, alt: "Plakat Telephone Evolution: Illustration von Kommunikationsgeräten über die Zeit" }
+    - id: fading-horizons
+      titel: Fading <em>Horizons</em>
+      jahr: 2024
+      art: Experiment · Printserie
+      text: Eine Serie aus drei Postern, die Horizonte über Textur, Rhythmus und Wiederholung erkundet.
+      serie: true
+      bilder:
+        - { datei: fading-horizons-1.jpg, b: 1428, h: 2000, alt: "Fading Horizons, Poster 1 der Serie" }
+        - { datei: fading-horizons-2.jpg, b: 1428, h: 2000, alt: "Fading Horizons, Poster 2 der Serie" }
+        - { datei: fading-horizons-3.jpg, b: 1428, h: 2000, alt: "Fading Horizons, Poster 3 der Serie" }
+
+en:
+  titel: Posters – Jennifer Brodt
+  kopf: Posters
+  zurueck: ← Work
+  weiter: Next
+  zurueck_knopf: Previous
+  hinweis: Scroll, arrow keys or swipe
+  serie: Series of 3 posters
+  poster:
+    - id: tiktok-algorithmus
+      titel: TikTok <em>Algorithm</em>
+      jahr: 2022
+      art: Infographic · Poster
+      text: A textural study of algorithmic flow and cultural feedback loops.
+      bilder:
+        - { datei: tiktok-algorithmus.jpg, b: 1412, h: 2000, alt: "Poster Textured TikTok Algorithm: infographic with textures explaining how the algorithm works" }
+    - id: telephone-evolution
+      titel: Telephone <em>Evolution</em>
+      jahr: 2021
+      art: Illustration · Poster
+      text: A visual study of communication devices across time.
+      bilder:
+        - { datei: telephone-evolution.jpg, b: 2200, h: 1571, alt: "Poster Telephone Evolution: illustration of communication devices over time" }
+    - id: fading-horizons
+      titel: Fading <em>Horizons</em>
+      jahr: 2024
+      art: Experiment · Print series
+      text: A three-part series exploring horizons through texture, rhythm, and repetition.
+      serie: true
+      bilder:
+        - { datei: fading-horizons-1.jpg, b: 1428, h: 2000, alt: "Fading Horizons, poster 1 of the series" }
+        - { datei: fading-horizons-2.jpg, b: 1428, h: 2000, alt: "Fading Horizons, poster 2 of the series" }
+        - { datei: fading-horizons-3.jpg, b: 1428, h: 2000, alt: "Fading Horizons, poster 3 of the series" }

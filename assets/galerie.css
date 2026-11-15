@@ -1,0 +1,50 @@
+/* Poster-Galerie (3D-Karussell). Aufbau: _layouts/galerie.html · Skript: assets/poster-galerie.js */
+html, body.galerie { height: 100%; overflow: hidden; }
+body.galerie { background: var(--bg); }
+#stage { position: fixed; inset: 0; touch-action: none; cursor: grab; }
+#stage canvas { display: block; width: 100%; height: 100%; }
+#stage:active { cursor: grabbing; }
+
+.g-top { position: fixed; top: var(--s5); left: var(--s6); right: var(--s6); z-index: 5; display: flex; align-items: flex-start; gap: var(--s6); pointer-events: none; }
+.g-top > * { pointer-events: auto; }
+.g-top .name { margin-right: auto; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.g-top .name span { display: block; font-weight: 400; color: var(--ink-3); }
+.g-back { order: -1; padding-top: 2px; }
+.g-back:hover { color: var(--pink); }
+
+/* Text links; steht über dem Bild, das Poster liegt dahinter */
+.g-info { position: fixed; z-index: 4; left: var(--s6); bottom: var(--s8); width: min(30vw, 420px); pointer-events: none; }
+.g-info > * { pointer-events: auto; }
+.g-count { margin-bottom: var(--s4); }
+.g-info h1 { font-size: clamp(34px, 4.2vw, 68px); line-height: 1.02; letter-spacing: -.045em; font-weight: 500; }
+.g-info h1 .accent { font-size: 1.1em; }
+/* Gelber Textmarker unter dem Titel; wischt bei jedem Wechsel neu von links ein */
+.mk { background: linear-gradient(var(--neon), var(--neon)) no-repeat 0 62% / 100% 78%; padding: 0 .1em; margin-left: -.1em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.mk.wipe { animation: wipe .55s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes wipe { from { background-size: 0 78%; opacity: .2; } }
+.g-meta { margin-top: var(--s4); color: var(--ink-2); }
+.g-text { margin-top: var(--s3); color: var(--ink-2); font-size: clamp(16px, 1.2vw, 19px); line-height: 1.45; max-width: 26em; }
+
+.g-ctrl { position: fixed; z-index: 5; right: var(--s6); bottom: var(--s6); display: flex; align-items: center; gap: var(--s3); }
+.g-ctrl button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 18px; background: var(--bg); }
+.g-ctrl button:hover { background: var(--pink-soft); border-color: var(--pink); color: var(--pink); }
+.g-hint { margin-right: var(--s3); order: -1; }
+
+.g-fallback { display: none; }
+body.no-gl, body.no-gl.galerie { overflow: auto; height: auto; }
+body.no-gl #stage, body.no-gl .g-info, body.no-gl .g-ctrl { display: none; }
+body.no-gl .g-fallback { display: grid; gap: var(--s9); padding: calc(var(--s10) + var(--s5)) var(--s6) var(--s10); }
+.g-fallback .imgs { display: flex; flex-wrap: wrap; gap: var(--s4); margin: var(--s4) 0; }
+.g-fallback img { max-height: 70vh; width: auto; max-width: 100%; }
+.g-fallback h2 { font-size: clamp(28px, 4vw, 48px); letter-spacing: -.035em; font-weight: 500; }
+@media (scripting: none) { html, body.galerie { overflow: auto; height: auto; } #stage, .g-info, .g-ctrl { display: none; } .g-fallback { display: grid; gap: var(--s9); padding: calc(var(--s10) + var(--s5)) var(--s6) var(--s10); } }
+
+@media (max-width: 800px) {
+  .g-top { left: var(--s5); right: var(--s5); gap: var(--s4); }
+  .g-info { left: var(--s5); right: var(--s5); width: auto; bottom: calc(var(--s6) + 56px); }
+  .g-text { display: none; }
+  .g-hint { display: none; }
+  .g-ctrl { left: var(--s5); right: var(--s5); justify-content: flex-end; bottom: var(--s5); }
+}
+@media (prefers-reduced-motion: reduce) { .mk.wipe { animation: none; } }
+.g-info { padding: 0; border: 0; }   /* site.css gibt jedem section Abstand und Linie, hier nicht */
