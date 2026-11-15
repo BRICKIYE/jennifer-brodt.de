@@ -2,8 +2,8 @@
 .projekt section > * { max-width: none; }
 .p-head { padding-top: var(--s9); padding-bottom: var(--s8); border-bottom: 0; }
 .p-head h1 { font-size: clamp(56px, 9vw, 150px); line-height: .92; letter-spacing: -.05em; font-weight: 500; }
-/* Titel mit Textmarker, wie die Überschriften auf der Startseite */
-.p-head .mark { background: linear-gradient(var(--neon), var(--neon)) no-repeat 0 62% / 100% 78%; padding: 0 .08em; margin-left: -.08em; }
+/* Der gelbe Balken kommt aus assets/marker-seite.js und wandert zu jedem Element mit data-mark */
+.p-next strong { width: max-content; max-width: 100%; }
 .p-head .lead { margin-top: var(--s6); font-size: clamp(22px, 2.2vw, 34px); line-height: 1.22; letter-spacing: -.025em; max-width: 26em; }
 .p-head .lead .accent { font-size: 1.08em; }
 

@@ -43,7 +43,7 @@
       <article class="projekt">
         <section class="p-head">
           <div class="sec-label label faint"><a href="{{ home | relative_url }}#work">← {{ t.nav.work }}</a><span>{{ page.art }} · {{ page.jahr }}</span></div>
-          <h1><span class="mark">{{ page.titel }}</span></h1>
+          <h1 data-mark>{{ page.titel }}</h1>
           <p class="lead">{{ page.kurz | replace: '<em>', '<span class="accent">' | replace: '</em>', '</span>' }}</p>
         </section>
 
@@ -63,7 +63,7 @@
         <section class="p-block{% if a.breit %} wide{% endif %}">
           <div class="p-text">
             <div class="label faint">{{ forloop.index | prepend: '0' }} / {{ a.label }}</div>
-            <h2>{{ a.titel | replace: '<em>', '<span class="accent">' | replace: '</em>', '</span>' }}</h2>
+            <h2 data-mark>{{ a.titel | replace: '<em>', '<span class="accent">' | replace: '</em>', '</span>' }}</h2>
             {%- for absatz in a.text %}
             <p>{{ absatz }}</p>
             {%- endfor %}
@@ -86,9 +86,9 @@
         {%- for p in liste %}{% if p.url == page.url %}{% assign i = forloop.index0 | plus: 1 %}{% assign weiter = liste[i] %}{% endif %}{% endfor -%}
         <section class="p-next">
           {%- if weiter %}
-          <a href="{{ weiter.url | relative_url }}"><span class="label faint">Nächstes Projekt</span><strong>{{ weiter.titel }} <span class="accent">→</span></strong></a>
+          <a href="{{ weiter.url | relative_url }}"><span class="label faint">Nächstes Projekt</span><strong data-mark>{{ weiter.titel }} <span class="accent">→</span></strong></a>
           {%- else %}
-          <a href="{{ home | relative_url }}#work"><span class="label faint">Zurück</span><strong>Alle <span class="accent">Arbeiten</span> →</strong></a>
+          <a href="{{ home | relative_url }}#work"><span class="label faint">Zurück</span><strong data-mark>Alle <span class="accent">Arbeiten</span> →</strong></a>
           {%- endif %}
         </section>
       </article>
@@ -96,5 +96,7 @@
       <footer class="label faint"><span>© {{ site.time | date: "%Y" }} Jennifer Brodt</span><a href="#">{{ t.impressum }}</a></footer>
     </main>
   </div>
+  <!-- Der gelbe Balken wandert von Überschrift zu Überschrift (alle Elemente mit data-mark) -->
+  <script src="{{ '/assets/marker-seite.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 </body>
 </html>
