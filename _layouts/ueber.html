@@ -68,43 +68,62 @@
         </div>
       </section>
 
-      <!-- Ausbildung und Erfahrung als Zeitleiste -->
-      {%- assign blocks = "ausbildung,erfahrung" | split: "," %}
-      {%- for b in blocks %}
-      {%- assign label_key = b | append: "_label" %}
-      <section>
-        <div class="sec-label label faint"><span>0{{ forloop.index | plus: 1 }} / {{ cv[label_key] }}</span></div>
-        <ol class="timeline">
-          {%- for e in cv[b] %}
-          <li>
-            <span class="when label">{{ e.zeit }}</span>
-            <div>
-              <h3>{{ e.was }}</h3>
-              <p class="where">{{ e.wo }}</p>
-              {%- if e.punkte %}<ul>{% for p in e.punkte %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+      <!-- Lebenslauf wie ein gefaltetes Blatt: kleine Schrift, dicke Linien, die beim Scrollen von rechts nach links gezogen werden, dazu Punkte und Striche, die auftauchen -->
+      <section class="cv" data-cv>
+        <svg class="cv-arc" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" pathLength="1"/></svg>
+        <div class="cv-grid">
+          <div class="cv-col">
+            <div class="cv-block" data-cvblock>
+              <i class="mark m-dot" aria-hidden="true"></i>
+              <h2><span>{{ cv.erfahrung_label }}</span></h2><div class="rule"></div>
+              {%- for e in cv.erfahrung %}
+              <div class="cv-item" style="--i:{{ forloop.index0 }}">
+                <span class="y">{{ e.zeit }}</span>
+                <b>{{ e.was }}</b>
+                <span>{{ e.wo }}</span>
+                {%- if e.punkte %}<ul>{% for p in e.punkte %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+              </div>
+              {%- endfor %}
             </div>
-          </li>
-          {%- endfor %}
-        </ol>
-      </section>
-      {%- endfor %}
-
-      <section>
-        <div class="sec-label label faint"><span>03 / {{ cv.preise_label }}</span></div>
-        <ol class="timeline compact">
-          {%- for e in cv.preise %}
-          <li><span class="when label">{{ e.zeit }}</span><div><h3>{{ e.was }}</h3>{% if e.wo != "" %}<p class="where">{{ e.wo }}</p>{% endif %}</div></li>
-          {%- endfor %}
-        </ol>
-      </section>
-
-      <section>
-        <div class="sec-label label faint"><span>04 / {{ cv.kenntnisse_label }}</span></div>
-        <dl class="skills-grid">
-          {%- for k in cv.kenntnisse %}
-          <div><dt>{{ k.name }}</dt><dd>{{ k.text }}</dd></div>
-          {%- endfor %}
-        </dl>
+          </div>
+          <div class="cv-col off1">
+            <div class="cv-block" data-cvblock>
+              <i class="mark m-slash" aria-hidden="true"></i>
+              <h2><span>{{ cv.ausbildung_label }}</span></h2><div class="rule"></div>
+              {%- for e in cv.ausbildung %}
+              <div class="cv-item" style="--i:{{ forloop.index0 }}">
+                <span class="y">{{ e.zeit }}</span>
+                <b>{{ e.was }}</b>
+                <span>{{ e.wo }}</span>
+                {%- if e.punkte %}<ul>{% for p in e.punkte %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+              </div>
+              {%- endfor %}
+            </div>
+            <div class="cv-block gap" data-cvblock>
+              <i class="mark m-stroke" aria-hidden="true"></i>
+              <h2><span>{{ cv.preise_label }}</span></h2><div class="rule"></div>
+              {%- for e in cv.preise %}
+              <div class="cv-item" style="--i:{{ forloop.index0 }}">
+                {%- if e.zeit != "" %}<span class="y">{{ e.zeit }}</span>{% endif %}
+                <b>{{ e.was }}</b>
+                {%- if e.wo != "" %}<span>{{ e.wo }}</span>{% endif %}
+              </div>
+              {%- endfor %}
+            </div>
+          </div>
+          <div class="cv-col off2">
+            <div class="cv-block" data-cvblock>
+              <i class="mark m-paren" aria-hidden="true"></i>
+              <h2><span>{{ cv.kenntnisse_label }}</span></h2><div class="rule"></div>
+              {%- for k in cv.kenntnisse %}
+              <div class="cv-item" style="--i:{{ forloop.index0 }}">
+                <b>{{ k.name }}</b>
+                <span>{{ k.text }}</span>
+              </div>
+              {%- endfor %}
+            </div>
+          </div>
+        </div>
       </section>
 
       <section class="contact">
@@ -116,5 +135,6 @@
   </div>
   <script src="{{ '/assets/punkt-portrait.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
   <script src="{{ '/assets/text-zeilen.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+  <script src="{{ '/assets/lebenslauf.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 </body>
 </html>
