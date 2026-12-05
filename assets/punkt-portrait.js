@@ -8,7 +8,7 @@
   if (!ctx) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const D = {
-    dots: 74,        // Punkte pro Bildbreite (mehr = feiner)
+    dots: 96,        // Punkte pro Bildbreite (mehr = feiner)
     gap: .92,        // größter Punkt im Verhältnis zum Rasterabstand (1 = Punkte berühren sich)
     reach: .2,       // Wirkungskreis der Maus (Anteil der Bildbreite)
     push: .9,        // wie weit Punkte weggeschoben werden (in Rasterabständen)
@@ -46,10 +46,10 @@
     }
     // Helligkeit auf den ganzen Bereich strecken, sonst bleibt das dunkle Foto fast schwarz
     vals.sort((a, b) => a - b);
-    const lo = vals[Math.floor(vals.length * .04)], hi = vals[Math.floor(vals.length * .985)] || 1;
+    const lo = vals[Math.floor(vals.length * .05)], hi = vals[Math.floor(vals.length * .90)] || 1;
     cells = list.map(p => {
       const v = clamp((p.l - lo) / Math.max(.05, hi - lo));
-      return { x: (p.i + .5) * cell, y: (p.j + .5) * cell, r: 1 - Math.pow(v, .62), d: p.d };   // r: 1 = dunkel = großer Punkt
+      return { x: (p.i + .5) * cell, y: (p.j + .5) * cell, r: 1 - Math.pow(v, .5), d: p.d };   // r: 1 = dunkel = großer Punkt
     });
     const cs = getComputedStyle(fig);
     ink = cs.getPropertyValue("--ink").trim() || ink; pink = cs.getPropertyValue("--pink").trim() || pink;
