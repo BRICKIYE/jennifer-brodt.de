@@ -58,23 +58,23 @@ main section > * { max-width: 900px; }
 
 
 /* Lebenslauf wie ein gefaltetes Blatt (lebenslauf.js): kleine Schrift, dicke Linien von rechts nach links, Punkte und Striche poppen auf */
-.cv { position: relative; overflow: hidden; padding-block: var(--s9); }
+.cv { --u: 20px; position: relative; overflow: hidden; padding-block: calc(var(--u) * 6); }   /* --u = eine Grundlinien-Einheit: alle Zeilen, Abstände und Höhen im Lebenslauf sind Vielfache davon */
 .cv > * { max-width: none; }
 .cv-arc { position: absolute; left: -38%; top: 2%; width: 118%; aspect-ratio: 1; z-index: 0; pointer-events: none; overflow: visible; transform: rotate(-70deg); }
 .cv-arc circle { fill: none; stroke: var(--neon); stroke-width: 7.5; stroke-dasharray: 1; stroke-dashoffset: 1; }
-.cv-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s7) clamp(28px, 4vw, 64px); max-width: 1040px; margin-inline: auto; align-items: start; }
-.cv-col.off1 { margin-top: clamp(32px, 6vw, 90px); }
-.cv-col.off2 { margin-top: clamp(64px, 12vw, 180px); }
+.cv-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: clamp(28px, 4vw, 64px); max-width: 1040px; margin-inline: auto; align-items: start; }
+.cv-col.off1 { margin-top: calc(var(--u) * 4); }
+.cv-col.off2 { margin-top: calc(var(--u) * 9); }
 .cv-block { position: relative; }
-.cv-block.gap { margin-top: clamp(48px, 7vw, 100px); }
-.cv-block h2 { font-size: clamp(22px, 2.1vw, 30px); font-weight: 600; letter-spacing: -.03em; line-height: 1.1; overflow: hidden; padding-bottom: .12em; }
+.cv-block.gap { margin-top: calc(var(--u) * 3); }
+.cv-block h2 { --h2-size: clamp(22px, 2vw, 28px); font-size: var(--h2-size); font-weight: 600; letter-spacing: -.03em; line-height: calc(var(--u) * 2); overflow: hidden; position: relative; top: calc(14.5px - .345 * var(--h2-size)); }   /* setzt die Überschrift-Grundlinie exakt auf das Raster (gemessen) */
 .cv-block h2 span { display: inline-block; transform: translateY(115%); transition: transform .7s cubic-bezier(.2,.8,.2,1) .25s; }
-.cv-block .rule { height: 5px; background: var(--ink); margin: var(--s2) calc(var(--ext, 0px) * -1) var(--s5) 0;   /* läuft bis zum rechten Bildrand */ transform: scaleX(0); transform-origin: 100% 50%; transition: transform .95s cubic-bezier(.7,0,.2,1); }
-.cv-item { display: grid; gap: 1px; font-size: 13.5px; line-height: 1.38; letter-spacing: -.005em; margin-bottom: var(--s5); opacity: 0; transform: translateY(12px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.8,.2,1); transition-delay: calc(.55s + var(--i, 0) * .09s); }
-.cv-item .y { font-family: var(--mono); font-size: 11px; letter-spacing: .02em; color: var(--ink-3); text-transform: uppercase; }
+.cv-block .rule { height: var(--u); margin: 0 calc(var(--ext, 0px) * -1) 0 0; background: linear-gradient(var(--ink), var(--ink)) 0 calc(var(--u) * .3) / 100% 5px no-repeat;   /* Balken sitzt in einer Grundlinien-Zeile und läuft bis zum rechten Bildrand */ transform: scaleX(0); transform-origin: 100% 50%; transition: transform .95s cubic-bezier(.7,0,.2,1); }
+.cv-item { display: grid; gap: 0; font-size: 13.5px; line-height: var(--u); letter-spacing: -.005em; margin-bottom: var(--u); opacity: 0; transform: translateY(12px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.8,.2,1); transition-delay: calc(.55s + var(--i, 0) * .09s); }
+.cv-item .y { font-family: var(--mono); font-size: 11px; line-height: var(--u); letter-spacing: .02em; color: var(--ink-3); text-transform: uppercase; position: relative; top: 1px; }   /* kleine Mono-Schrift: 1px nach unten, damit ihre Grundlinie auf dem Raster liegt */
 .cv-item b { font-weight: 600; letter-spacing: -.01em; }
 .cv-item > span:not(.y) { color: var(--ink-2); }
-.cv-item ul { list-style: none; margin-top: 4px; display: grid; gap: 3px; color: var(--ink-2); }
+.cv-item ul { list-style: none; margin-top: 0; display: grid; gap: 0; color: var(--ink-2); }
 .cv-item li { padding-left: 14px; position: relative; }
 .cv-item li::before { content: "–"; position: absolute; left: 0; color: var(--ink-3); }
 .cv-block.in h2 span { transform: none; }
@@ -84,7 +84,7 @@ main section > * { max-width: 900px; }
 @media (max-width: 900px) {
   .cv-grid { grid-template-columns: 1fr; }
   .cv-col.off1, .cv-col.off2 { margin-top: 0; }
-  .cv-block { margin-bottom: var(--s8); }
+  .cv-block { margin-bottom: calc(var(--u) * 3); }
   .cv-arc { left: -60%; width: 170%; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -107,9 +107,12 @@ main section > * { max-width: 900px; }
 .cv-item.has .y::after { content: " +"; color: var(--pink); }
 .cv-item.has[aria-expanded="true"] .y::after { content: " –"; }
 .cv-item.has ul { max-height: 0; overflow: hidden; opacity: 0; margin-top: 0; transition: max-height .5s ease, opacity .4s ease, margin .4s ease; }
-.cv-item.has[aria-expanded="true"] ul { max-height: 24em; opacity: 1; margin-top: 4px; }
+.cv-item.has[aria-expanded="true"] ul { max-height: 24em; opacity: 1; margin-top: 0; }
 .cv-item.has:hover b { color: var(--pink); }
 .cv-item.late { display: none; }
 .cv-block.all .cv-item.late { display: grid; animation: morein .5s ease both; }
-.cv-toggle { margin-top: 0; }
+.cv-toggle { margin-top: 0; position: relative; top: 4.5px; display: flex; width: max-content; height: var(--u); line-height: var(--u); padding: 0; border-bottom: 0; background: linear-gradient(var(--ink), var(--ink)) 0 calc(100% - 2px) / 100% 1px no-repeat; }
 @media (prefers-reduced-motion: reduce) { .more.open, .cv-block.all .cv-item.late { animation: none; } .cv-item.has ul { transition: none; } }
+
+/* Grundlinienraster sichtbar machen: Taste G drücken oder ?raster an die Adresse hängen */
+.cv.show-grid { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--u) - 1px), rgba(255, 0, 168, .35) calc(var(--u) - 1px), rgba(255, 0, 168, .35) var(--u)); background-position: 0 var(--grid-y, 15px); }

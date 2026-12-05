@@ -5,6 +5,10 @@
   if (!cv) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const blocks = [...cv.querySelectorAll("[data-cvblock]")];
+  // Grundlinienraster ein-/ausblenden (Taste G oder ?raster)
+  if (/[?&]raster/.test(location.search)) cv.classList.add("show-grid");
+  addEventListener("keydown", e => { if (e.key.toLowerCase() === "g" && !e.metaKey && !e.ctrlKey && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) cv.classList.toggle("show-grid"); });
+
   // Klappen: Stichpunkte eines Eintrags, weitere Auszeichnungen
   cv.querySelectorAll(".cv-item.has").forEach(it => {
     const t = () => it.setAttribute("aria-expanded", it.getAttribute("aria-expanded") === "true" ? "false" : "true");
