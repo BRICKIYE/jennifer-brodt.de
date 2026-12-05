@@ -419,14 +419,15 @@ new ResizeObserver(fit).observe(lavaCanvas);
    - Dann springt die Seite zum nächsten Bereich und die Lampe zieht dorthin um: Sie fließt hinter dem Inhalt weiter.
    Scrollt man von dort wieder hoch in den Hero, läuft dasselbe rückwärts.
    p = 0 (normale Ansicht mit Raster) bis 1 (nah und weich). */
-const ZOOM = { duration: 1.2, back: 1.1, ease: 1.1, depth: 6, blur: .16, slow: 1.8, hold: 1.6 };
+const ZOOM = { duration: 1.2, arrive: .5, back: 1.1, ease: 1.1, depth: 6, blur: .16, slow: 1.8, hold: 1.6 };
+// arrive: ab diesem Anteil des Zooms (0–1) wechselt die Seite zum Bereich, Text und Foto tauchen auf (kleiner = früher)
 // duration/back: Sekunden vor/zurück · depth: wie nah (6 = 6-fach; größer = näher, man sieht nur noch einen Ausschnitt des Blobs)
 // blur: Stärke des Weichzeichners als Anteil der Bildhöhe (.16 = sehr weich, größer = noch weicher)
 // slow: Tempo der Lampe beim Zoomen · hold: Tempo danach hinter dem Text (1 = normal; nah dran braucht es mehr, sonst sieht man kaum Bewegung)
 const hero = lavaCanvas.parentElement;
 const nextSection = document.querySelector(hero.dataset.zoomTo || "#about");
 let state = scrollY > 10 ? "below" : "top";      // top | forward | backward | below
-let p = 0, animStart = 0, target = null, focus = null;
+let p = 0, animStart = 0, target = null, focus = null, arrived = false;
 // Nach dem Zoom zieht die Lampe (das Canvas) in den nächsten Bereich um und läuft dort weiter:
 const live = !reduce && nextSection && nextSection.classList.contains("band");
 const toBand = () => { if (live && lavaCanvas.parentElement !== nextSection) { nextSection.prepend(lavaCanvas); nextSection.classList.add("live"); } };
@@ -449,7 +450,7 @@ function pickTarget() {
 }
 function start(dir) {
   if (reduce || !nextSection || state === "forward" || state === "backward") return;
-  state = dir; animStart = performance.now();
+  state = dir; animStart = performance.now(); arrived = false;
   if (dir === "forward") { target = pickTarget(); focus = null; jump(0); }
   else { p = 1; hero.style.setProperty("--p", "1"); toHero(); jump(0); }   // rückwärts: Hero sofort in Bandfarbe zeigen (kein Aufblitzen), dann herauszoomen
 }
@@ -487,8 +488,14 @@ function frame(now) {
   // Fortschritt der Animation
   if (state === "forward") {
     const t = Math.min(1, (now - animStart) / 1000 / ZOOM.duration); p = easeInOut(t);
-    if (scrollY !== 0) jump(0);
-    if (t >= 1) { p = 0; state = "below"; toBand(); jump(nextTop()); nextSection.classList.remove("arrive"); void nextSection.offsetWidth; nextSection.classList.add("arrive"); }        // angekommen: zum nächsten Bereich springen, Hero zurücksetzen
+    if (!arrived && scrollY !== 0) jump(0);
+    // Schon mitten im Zoom (nicht erst am Ende) zum Bereich wechseln: Die Lampe zieht um, Foto und Text tauchen auf, während der Balken noch fliegt
+    if (!arrived && live && t >= ZOOM.arrive) { arrived = true; toBand(); jump(nextTop()); nextSection.classList.remove("arrive"); void nextSection.offsetWidth; nextSection.classList.add("arrive"); }
+    if (t >= 1) {                                                       // angekommen: Hero zurücksetzen
+      p = 0; state = "below";
+      if (!arrived) { toBand(); jump(nextTop()); nextSection.classList.remove("arrive"); void nextSection.offsetWidth; nextSection.classList.add("arrive"); }
+      arrived = false;
+    }
   } else if (state === "backward") {
     const t = Math.min(1, (now - animStart) / 1000 / ZOOM.back); p = 1 - easeInOut(t);
     if (!target) target = pickTarget();
