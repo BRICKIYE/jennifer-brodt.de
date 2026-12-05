@@ -7,6 +7,14 @@
   const blocks = [...cv.querySelectorAll("[data-cvblock]")];
   if (reduce) { blocks.forEach(b => b.classList.add("in")); return; }
 
+  // Die dicken Linien reichen vom Block bis ganz zum rechten Bildrand
+  const reach = () => {
+    const edge = document.documentElement.clientWidth;
+    blocks.forEach(b => { b.style.setProperty("--ext", "0px"); b.style.setProperty("--ext", Math.max(0, edge - b.getBoundingClientRect().right).toFixed(1) + "px"); });
+  };
+  reach(); addEventListener("resize", reach);
+  document.fonts && document.fonts.ready && document.fonts.ready.then(reach);
+
   const io = new IntersectionObserver(es => es.forEach(e => {
     if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
   }), { rootMargin: "0px 0px -14% 0px", threshold: .04 });

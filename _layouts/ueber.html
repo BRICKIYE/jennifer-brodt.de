@@ -74,7 +74,6 @@
         <div class="cv-grid">
           <div class="cv-col">
             <div class="cv-block" data-cvblock>
-              <i class="mark m-dot" aria-hidden="true"></i>
               <h2><span>{{ cv.erfahrung_label }}</span></h2><div class="rule"></div>
               {%- for e in cv.erfahrung %}
               <div class="cv-item" style="--i:{{ forloop.index0 }}">
@@ -88,7 +87,6 @@
           </div>
           <div class="cv-col off1">
             <div class="cv-block" data-cvblock>
-              <i class="mark m-slash" aria-hidden="true"></i>
               <h2><span>{{ cv.ausbildung_label }}</span></h2><div class="rule"></div>
               {%- for e in cv.ausbildung %}
               <div class="cv-item" style="--i:{{ forloop.index0 }}">
@@ -99,26 +97,24 @@
               </div>
               {%- endfor %}
             </div>
+          </div>
+          <div class="cv-col off2">
+            <div class="cv-block" data-cvblock>
+              <h2><span>{{ cv.kenntnisse_label }}</span></h2><div class="rule"></div>
+              {%- for k in cv.kenntnisse %}
+              <div class="cv-item" style="--i:{{ forloop.index0 }}">
+                <b>{{ k.name }}</b>
+                <span>{{ k.text }}</span>
+              </div>
+              {%- endfor %}
+            </div>
             <div class="cv-block gap" data-cvblock>
-              <i class="mark m-stroke" aria-hidden="true"></i>
               <h2><span>{{ cv.preise_label }}</span></h2><div class="rule"></div>
               {%- for e in cv.preise %}
               <div class="cv-item" style="--i:{{ forloop.index0 }}">
                 {%- if e.zeit != "" %}<span class="y">{{ e.zeit }}</span>{% endif %}
                 <b>{{ e.was }}</b>
                 {%- if e.wo != "" %}<span>{{ e.wo }}</span>{% endif %}
-              </div>
-              {%- endfor %}
-            </div>
-          </div>
-          <div class="cv-col off2">
-            <div class="cv-block" data-cvblock>
-              <i class="mark m-paren" aria-hidden="true"></i>
-              <h2><span>{{ cv.kenntnisse_label }}</span></h2><div class="rule"></div>
-              {%- for k in cv.kenntnisse %}
-              <div class="cv-item" style="--i:{{ forloop.index0 }}">
-                <b>{{ k.name }}</b>
-                <span>{{ k.text }}</span>
               </div>
               {%- endfor %}
             </div>
