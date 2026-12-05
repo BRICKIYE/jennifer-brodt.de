@@ -115,8 +115,14 @@ section { padding: var(--s10) clamp(24px, 4vw, 72px); border-bottom: 1px solid v
   .band .text .hang { display: inline-block; width: var(--hang); margin: 0; text-indent: 0; text-align: right; padding-right: .22em; box-sizing: border-box; white-space: nowrap; line-height: 0; }
 }
 .band.live .about { text-shadow: 0 1px 22px rgba(0,0,0,.3); }
-.band.arrive > :not(canvas) { animation: arrive .6s ease both; }
-@keyframes arrive { from { opacity: 0; } }
+/* Nach dem Zoom tauchen Foto und Text schnell und nacheinander auf, damit der Balken nicht allein dasteht */
+.band.arrive .portrait, .band.arrive .text > * { animation: arrive .38s cubic-bezier(.2,.7,.2,1) both; }
+.band.arrive .text > :nth-child(2) { animation: arrive-still .3s ease .02s both; }   /* erster Absatz bleibt an Ort und Stelle, weil der Balken unter „ich bin" liegt */
+.band.arrive .text > :nth-child(3) { animation-delay: .09s; }
+.band.arrive .text > :nth-child(4) { animation-delay: .14s; }
+.band.arrive .text > :nth-child(n+5) { animation-delay: .19s; }
+@keyframes arrive { from { opacity: 0; transform: translateY(16px); } }
+@keyframes arrive-still { from { opacity: 0; } }
 /* Die alte Farb-Überblendung am Ende des Zooms entfällt; die Schrift wird als fertiges Bild skaliert (ruckelt sonst) */
 .hero::before { display: none; }
 .hero h1 { will-change: transform, opacity; }
