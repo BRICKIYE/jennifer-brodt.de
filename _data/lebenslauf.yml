@@ -7,6 +7,7 @@ de:
   kopf: Über mich
   intro: Ich bin Mediengestalterin mit Fokus auf <em>Fotografie, Bildbearbeitung und KI-Bilderstellung</em>. Ich studiere Media Technology & Management in München und arbeite freiberuflich für Marken, Agenturen und Start-ups.
   ort: München
+  foto_alt: Jennifer Brodt als Selbstporträt im Fischaugen-Spiegel, nachts in der Stadt
 
   geschichte_label: Die Geschichte
   geschichte_platzhalter: "✎ Platzhalter: Hier erzählst du, wie alles anfing, was daraus entstanden ist und warum du das machst."
@@ -98,6 +99,7 @@ en:
   kopf: About
   intro: I’m a media designer focused on <em>photography, image editing and AI image generation</em>. I’m studying Media Technology & Management in Munich and work freelance for brands, agencies and start-ups.
   ort: Munich
+  foto_alt: Jennifer Brodt in a fisheye self-portrait, at night in the city
 
   geschichte_label: The story
   geschichte_platzhalter: "✎ Placeholder: tell how it all began, what grew out of it and why you do what you do."

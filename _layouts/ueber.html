@@ -45,37 +45,26 @@
         <a class="active" href="#top">{{ t.nav.about }}</a><a href="{{ home | relative_url }}#work">{{ t.nav.work }}</a><a href="{{ home | relative_url }}#contact">{{ t.nav.contact }}</a>
       </nav>
 
-      <!-- Kopf -->
-      <section class="cv-head">
+      <!-- Erzählung: Porträt aus Punkten links (bleibt beim Lesen stehen), große Schrift rechts, Zeilen tauchen beim Scrollen auf -->
+      <section class="tell">
         <div class="sec-label label faint"><a href="{{ home | relative_url }}">{{ cv.zurueck }}</a><span>{{ cv.ort }}</span></div>
-        <div class="cv-intro">
-          <div class="ph label">{{ t.foto_platzhalter }}</div>
-          <div>
-            <h1>{{ cv.kopf }}</h1>
-            <p class="lead">{{ cv.intro | replace: '<em>', '<span class="accent">' | replace: '</em>', '</span>' }}</p>
+        <div class="tell-grid">
+          <figure class="dotpic" data-dotpic data-src="{{ '/bilder/ueber-mich.webp' | relative_url }}">
+            <canvas aria-hidden="true"></canvas>
+            <img src="{{ '/bilder/ueber-mich.webp' | relative_url }}" alt="{{ cv.foto_alt }}" width="1254" height="1254">
+          </figure>
+          <div class="tell-text">
+            <h1 class="label faint">{{ cv.kopf }}</h1>
+            <p class="big" data-lines>{{ cv.intro | replace: '<em>', '<span class="accent">' | replace: '</em>', '</span>' }}</p>
+            {%- for absatz in cv.geschichte_entwurf %}
+            <p data-lines>{{ absatz }}</p>
+            {%- endfor %}
+            <p class="big" data-lines><span class="accent">{{ t.about_kopf_pink }}</span> {{ t.about_kurz[0] }}</p>
+            {%- for absatz in t.about_kurz offset: 1 %}<p data-lines>{{ absatz }}</p>{% endfor %}
+            {%- for absatz in t.about_mehr %}<p data-lines>{{ absatz }}</p>{% endfor %}
+            <p class="sign" data-lines>{{ t.about_signatur }}</p>
+            <p class="label faint note">{{ cv.geschichte_platzhalter }}</p>
           </div>
-        </div>
-      </section>
-
-      <!-- Geschichte: Entwurf aus dem Lebenslauf, bitte in eigenen Worten überarbeiten -->
-      <section>
-        <div class="sec-label label faint"><span>01 / {{ cv.geschichte_label }}</span></div>
-        <div class="story">
-          {%- for absatz in cv.geschichte_entwurf %}
-          <p>{{ absatz }}</p>
-          {%- endfor %}
-          <p class="label faint note">{{ cv.geschichte_platzhalter }}</p>
-        </div>
-      </section>
-
-      <!-- Wie ich arbeite: dein „Who I am“-Text -->
-      <section>
-        <div class="sec-label label faint"><span>02 / {{ t.about_kopf_weiss }} {{ t.about_kopf_pink }}</span></div>
-        <div class="story">
-          <p class="big">{{ t.about_kopf_weiss }} <span class="accent">{{ t.about_kopf_pink }}</span> {{ t.about_kurz[0] }}</p>
-          {%- for absatz in t.about_kurz offset: 1 %}<p>{{ absatz }}</p>{% endfor %}
-          {%- for absatz in t.about_mehr %}<p>{{ absatz }}</p>{% endfor %}
-          <p class="sign">{{ t.about_signatur }}</p>
         </div>
       </section>
 
@@ -84,7 +73,7 @@
       {%- for b in blocks %}
       {%- assign label_key = b | append: "_label" %}
       <section>
-        <div class="sec-label label faint"><span>0{{ forloop.index | plus: 2 }} / {{ cv[label_key] }}</span></div>
+        <div class="sec-label label faint"><span>0{{ forloop.index | plus: 1 }} / {{ cv[label_key] }}</span></div>
         <ol class="timeline">
           {%- for e in cv[b] %}
           <li>
@@ -101,7 +90,7 @@
       {%- endfor %}
 
       <section>
-        <div class="sec-label label faint"><span>05 / {{ cv.preise_label }}</span></div>
+        <div class="sec-label label faint"><span>03 / {{ cv.preise_label }}</span></div>
         <ol class="timeline compact">
           {%- for e in cv.preise %}
           <li><span class="when label">{{ e.zeit }}</span><div><h3>{{ e.was }}</h3>{% if e.wo != "" %}<p class="where">{{ e.wo }}</p>{% endif %}</div></li>
@@ -110,7 +99,7 @@
       </section>
 
       <section>
-        <div class="sec-label label faint"><span>06 / {{ cv.kenntnisse_label }}</span></div>
+        <div class="sec-label label faint"><span>04 / {{ cv.kenntnisse_label }}</span></div>
         <dl class="skills-grid">
           {%- for k in cv.kenntnisse %}
           <div><dt>{{ k.name }}</dt><dd>{{ k.text }}</dd></div>
@@ -125,5 +114,7 @@
       <footer class="label faint"><span>© {{ site.time | date: "%Y" }} Jennifer Brodt</span><a href="#">{{ t.impressum }}</a></footer>
     </main>
   </div>
+  <script src="{{ '/assets/punkt-portrait.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+  <script src="{{ '/assets/text-zeilen.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 </body>
 </html>
