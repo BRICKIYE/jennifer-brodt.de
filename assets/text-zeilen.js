@@ -44,3 +44,13 @@
   }), { rootMargin: "0px 0px -12% 0px", threshold: .12 });
   paras.forEach(p => io.observe(p));
 })();
+
+// „Weiterlesen" bei der Geschichte
+(() => {
+  const btn = document.querySelector("[data-morebtn]"), box = document.querySelector("[data-more-text]");
+  if (!btn || !box) return;
+  btn.addEventListener("click", () => {
+    const open = box.classList.toggle("open");
+    btn.setAttribute("aria-expanded", open); btn.querySelector("span").textContent = btn.dataset[open ? "less" : "more"];
+  });
+})();
