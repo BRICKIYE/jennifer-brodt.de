@@ -8,7 +8,9 @@
   if (!ctx) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const D = {
-    dots: 96,        // Punkte pro Bildbreite (mehr = feiner)
+    crop: .6,        // Ausschnitt des Fotos (Anteil der Bildbreite): kleiner = näher am Gesicht
+    cx: .53, cy: .58, // Mitte des Ausschnitts im Foto
+    dots: 104,        // Punkte pro Bildbreite (mehr = feiner)
     gap: .92,        // größter Punkt im Verhältnis zum Rasterabstand (1 = Punkte berühren sich)
     reach: .2,       // Wirkungskreis der Maus (Anteil der Bildbreite)
     push: .9,        // wie weit Punkte weggeschoben werden (in Rasterabständen)
@@ -35,7 +37,8 @@
     const n = D.dots; cell = size / n;
     const off = document.createElement("canvas"); off.width = off.height = n;
     const o = off.getContext("2d", { willReadFrequently: true });
-    o.drawImage(img, 0, 0, n, n);
+    const w = img.naturalWidth, h = img.naturalHeight, c0 = D.crop;      // nur den mittleren Ausschnitt (Gesicht), sonst ist es zu klein
+    o.drawImage(img, (D.cx - c0 / 2) * w, (D.cy - c0 / 2) * h, c0 * w, c0 * h, 0, 0, n, n);
     const px = o.getImageData(0, 0, n, n).data;
     const R = n / 2 * .985, c = (n - 1) / 2, list = [], vals = [];
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
