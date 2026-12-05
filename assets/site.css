@@ -242,3 +242,9 @@ footer { padding: var(--s5) clamp(24px, 4vw, 72px); display: flex; justify-conte
 /* Auf schmalen Handys fließt der Über-mich-Text, statt an festen Stellen umzubrechen */
 @media (max-width: 600px) { .about .text br { display: none; } .about .text p { font-size: 20px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .hero .down i { animation: none; } }
+
+/* Seitenweises Scrollen (seiten-scroll.js): Letzte Bereiche füllen mindestens den Bildschirm, damit jede „Folie" bündig oben sitzt */
+@media (min-width: 1081px) {
+  #work { min-height: 100svh; }
+  #contact { min-height: calc(100svh - 64px); display: flex; flex-direction: column; justify-content: center; }
+}
