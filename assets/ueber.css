@@ -13,7 +13,7 @@ main section > * { max-width: 900px; }
 .dotpic.dots canvas { opacity: 1; }
 .dotpic.dots img { visibility: hidden; }
 .tell-text h1 { margin-bottom: var(--s6); }
-.tell-text p { font-size: clamp(21px, 1.9vw, 28px); line-height: 1.3; letter-spacing: -.025em; max-width: 24em; color: var(--ink); }
+.tell-text p { font-size: clamp(17px, 1.45vw, 21px); font-weight: 500; line-height: 1.45; letter-spacing: -.012em; max-width: 30em; color: var(--ink); }
 .tell-text p + p { margin-top: 1.1em; }
 .tell-text p.big { margin-top: 1.1em; }
 .tell-text h1 + p.big { margin-top: 0; }
