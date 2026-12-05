@@ -5,16 +5,6 @@
   if (!cv) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const blocks = [...cv.querySelectorAll("[data-cvblock]")];
-  // Klappen: Stichpunkte eines Eintrags, weitere Auszeichnungen
-  cv.querySelectorAll(".cv-item.has").forEach(it => {
-    const t = () => it.setAttribute("aria-expanded", it.getAttribute("aria-expanded") === "true" ? "false" : "true");
-    it.addEventListener("click", t);
-    it.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); t(); } });
-  });
-  cv.querySelectorAll("[data-cvmore]").forEach(btn => btn.addEventListener("click", () => {
-    const blk = btn.closest(".cv-block"), open = blk.classList.toggle("all");
-    btn.setAttribute("aria-expanded", open); btn.querySelector("span").textContent = btn.dataset[open ? "less" : "more"];
-  }));
   if (reduce) { blocks.forEach(b => b.classList.add("in")); return; }
 
   // Die dicken Linien reichen vom Block bis ganz zum rechten Bildrand

@@ -61,10 +61,7 @@
             {%- endfor %}
             <p class="big" data-lines><span class="accent">{{ t.about_kopf_pink }}</span> {{ t.about_kurz[0] }}</p>
             {%- for absatz in t.about_kurz offset: 1 %}<p data-lines>{{ absatz }}</p>{% endfor %}
-            <button class="more-btn" type="button" data-morebtn aria-expanded="false" data-less="{{ t.about_weniger }}" data-more="{{ t.about_weiter }}"><span>{{ t.about_weiter }}</span> <i>+</i></button>
-            <div class="more" data-more-text>
-              {%- for absatz in t.about_mehr %}<p>{{ absatz }}</p>{% endfor %}
-            </div>
+            {%- for absatz in t.about_mehr %}<p data-lines>{{ absatz }}</p>{% endfor %}
             <p class="sign" data-lines>{{ t.about_signatur }}</p>
             <p class="label faint note">{{ cv.geschichte_platzhalter }}</p>
           </div>
@@ -79,7 +76,7 @@
             <div class="cv-block" data-cvblock>
               <h2><span>{{ cv.erfahrung_label }}</span></h2><div class="rule"></div>
               {%- for e in cv.erfahrung %}
-              <div class="cv-item{% if e.punkte %} has{% endif %}" style="--i:{{ forloop.index0 }}"{% if e.punkte %} role="button" tabindex="0" aria-expanded="false"{% endif %}>
+              <div class="cv-item" style="--i:{{ forloop.index0 }}">
                 <span class="y">{{ e.zeit }}</span>
                 <b>{{ e.was }}</b>
                 <span>{{ e.wo }}</span>
@@ -92,7 +89,7 @@
             <div class="cv-block" data-cvblock>
               <h2><span>{{ cv.ausbildung_label }}</span></h2><div class="rule"></div>
               {%- for e in cv.ausbildung %}
-              <div class="cv-item{% if e.punkte %} has{% endif %}" style="--i:{{ forloop.index0 }}"{% if e.punkte %} role="button" tabindex="0" aria-expanded="false"{% endif %}>
+              <div class="cv-item" style="--i:{{ forloop.index0 }}">
                 <span class="y">{{ e.zeit }}</span>
                 <b>{{ e.was }}</b>
                 <span>{{ e.wo }}</span>
@@ -114,13 +111,12 @@
             <div class="cv-block gap" data-cvblock>
               <h2><span>{{ cv.preise_label }}</span></h2><div class="rule"></div>
               {%- for e in cv.preise %}
-              <div class="cv-item{% if forloop.index0 >= 4 %} late{% endif %}" style="--i:{{ forloop.index0 }}">
+              <div class="cv-item" style="--i:{{ forloop.index0 }}">
                 {%- if e.zeit != "" %}<span class="y">{{ e.zeit }}</span>{% endif %}
                 <b>{{ e.was }}</b>
                 {%- if e.wo != "" %}<span>{{ e.wo }}</span>{% endif %}
               </div>
               {%- endfor %}
-              <button class="cv-toggle" type="button" data-cvmore aria-expanded="false" data-less="{{ cv.weniger }}" data-more="{{ cv.mehr }}"><span>{{ cv.mehr }}</span> <i>+</i></button>
             </div>
           </div>
         </div>
