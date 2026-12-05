@@ -146,76 +146,13 @@
     }, { rootMargin: '-45% 0px -50% 0px' });
     document.querySelectorAll('section[id]:not(#start)').forEach(s => io.observe(s));
 
-    // Rechte Leiste faltet sich wie Papier ein und aus (Wahl wird gemerkt)
+    // Rechte Leiste ein- und ausklappen (Wahl wird gemerkt)
     const frame = document.getElementById('frame');
-    (() => {
-      const rail = document.getElementById('rail'), btn = document.getElementById('railToggle');
-      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
-      const ANGLE = 84, DUR = 750;
-      let stage = null, t = 0, raf = 0;
-      const save = () => { try { localStorage.setItem('railClosed', frame.classList.contains('rail-closed') ? '1' : '0'); } catch (e) {} };
-      try { if (localStorage.getItem('railClosed') === '1') frame.classList.add('rail-closed'); } catch (e) {}
-
-      const openWidth = () => {
-        const probe = document.createElement('div');
-        probe.style.cssText = 'position:absolute;visibility:hidden;width:var(--right)';
-        frame.appendChild(probe); const w = probe.offsetWidth; probe.remove(); return w || 340;
-      };
-      const build = () => {
-        const inner = rail.querySelector('.inner'), W = openWidth(), H = rail.offsetHeight, w3 = W / 3;
-        stage = document.createElement('div'); stage.className = 'foldstage'; stage.setAttribute('aria-hidden', 'true');
-        stage.style.width = W + 'px';
-        const strip = i => {
-          const cl = inner.cloneNode(true); cl.removeAttribute('id');
-          cl.querySelectorAll('a,button').forEach(el => el.tabIndex = -1);
-          const wrap = document.createElement('div'); wrap.className = 'cl';
-          wrap.style.cssText = 'width:' + W + 'px;left:' + (-i * w3) + 'px';
-          wrap.appendChild(cl); cl.scrollTop = inner.scrollTop;
-          const art = document.createElement('div'); art.className = 'fs-art'; art.appendChild(wrap);
-          const sh = document.createElement('i'); sh.className = 'fs-shade'; art.appendChild(sh);
-          return art;
-        };
-        const mid = document.createElement('div'); mid.className = 'fs-mid';
-        mid.style.cssText = 'left:' + w3 + 'px;width:' + w3 + 'px';
-        mid.appendChild(strip(1));
-        const l = document.createElement('div'); l.className = 'fs-side fs-left'; l.appendChild(strip(0));
-        const r = document.createElement('div'); r.className = 'fs-side fs-right'; r.appendChild(strip(2));
-        mid.append(l, r); stage.appendChild(mid);
-        stage._W = W; stage._l = l; stage._r = r; stage._mid = mid;
-        rail.appendChild(stage); rail.classList.add('folding');
-      };
-      const apply = v => {
-        const W = stage._W, e = ease(v);
-        stage._l.style.transform = stage._r.style.transform = 'rotateY(' + (e * ANGLE).toFixed(2) + 'deg)';
-        stage._mid.style.transform = 'translateX(' + (e * W / 3).toFixed(1) + 'px)';
-        stage.style.opacity = (1 - Math.max(0, (e - .8) / .2)).toFixed(3);
-        stage.querySelectorAll('.fs-side .fs-shade').forEach(s => s.style.opacity = (e * .5).toFixed(3));
-      };
-      const end = () => {
-        if (stage) { stage.remove(); stage = null; }
-        rail.classList.remove('folding'); raf = 0;
-      };
-      const run = to => {
-        cancelAnimationFrame(raf);
-        if (!stage) build();
-        const from = t, t0 = performance.now(), dur = DUR * Math.max(.25, Math.abs(to - from));
-        const tick = now => {
-          const k = Math.min(1, (now - t0) / dur);
-          t = from + (to - from) * k; apply(t);
-          if (k < 1) raf = requestAnimationFrame(tick); else { t = to; end(); }
-        };
-        apply(from); raf = requestAnimationFrame(tick);
-      };
-      btn.addEventListener('click', () => {
-        const closing = !frame.classList.contains('rail-closed');
-        frame.classList.toggle('rail-closed'); save();
-        if (reduce || matchMedia('(max-width: 1080px)').matches) { end(); t = closing ? 1 : 0; return; }
-        if (!stage) t = closing ? 0 : 1;
-        run(closing ? 1 : 0);
-      });
-      if (frame.classList.contains('rail-closed')) t = 1;
-    })();
+    try { if (localStorage.getItem('railClosed') === '1') frame.classList.add('rail-closed'); } catch (e) {}
+    document.getElementById('railToggle').addEventListener('click', () => {
+      frame.classList.toggle('rail-closed');
+      try { localStorage.setItem('railClosed', frame.classList.contains('rail-closed') ? '1' : '0'); } catch (e) {}
+    });
 
     // Galerie mit Pfeilen blättern
     const track = document.getElementById('track');

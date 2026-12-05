@@ -20,7 +20,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .accent { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: -.01em; }
 
 /* ═══════════ RAHMEN ═══════════ */
-.frame { display: grid; grid-template-columns: var(--left) minmax(0, 1fr) var(--right); min-height: 100vh; transition: grid-template-columns .75s cubic-bezier(.65,0,.35,1); }
+.frame { display: grid; grid-template-columns: var(--left) minmax(0, 1fr) var(--right); min-height: 100vh; transition: grid-template-columns .5s cubic-bezier(.2,.8,.2,1); }
 .frame.rail-closed { grid-template-columns: var(--left) minmax(0, 1fr) 48px; }
 
 /* Links: Navigation */
@@ -188,19 +188,8 @@ footer { padding: var(--s5) clamp(24px, 4vw, 72px); display: flex; justify-conte
 .right .inner { height: 100%; overflow-y: auto; padding: var(--s5); scrollbar-width: thin; }
 .rail-toggle { position: absolute; top: var(--s4); left: var(--s3); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2); z-index: 2; }
 .rail-toggle:hover { background: #fff; color: var(--ink); }
-.rail-closed .right > .inner { opacity: 0; pointer-events: none; }
+.rail-closed .right .inner { opacity: 0; pointer-events: none; }
 .rail-closed .rail-toggle { transform: rotate(180deg); }
-/* Leiste faltet sich wie Papier (Leporello): drei Streifen, die Seitenstreifen klappen um die Kanten des mittleren */
-.right.folding > .inner { visibility: hidden; }
-.foldstage { position: absolute; top: 0; right: 0; height: 100%; perspective: 1700px; z-index: 1; pointer-events: none; }
-.fs-mid { position: absolute; top: 0; height: 100%; transform-style: preserve-3d; }
-.fs-side { position: absolute; top: 0; height: 100%; width: 100%; }
-.fs-left { right: 100%; transform-origin: 100% 50%; }
-.fs-right { left: 100%; transform-origin: 0 50%; }
-.fs-art { position: absolute; inset: 0; overflow: hidden; background: var(--rail); box-shadow: 0 14px 28px -12px rgba(20,10,60,.35); }
-.fs-art .cl { position: absolute; top: 0; height: 100%; }
-.fs-art .cl .inner { overflow: hidden; }
-.fs-shade { position: absolute; inset: 0; background: #1a1230; opacity: 0; pointer-events: none; }
 .right h2 { font-size: 18px; font-weight: 600; letter-spacing: -.015em; margin: var(--s7) 0 var(--s4); }
 .right h2:first-of-type { margin-top: var(--s7); }
 .entry { display: block; padding: var(--s4) 0; border-top: 1px solid var(--line); }
