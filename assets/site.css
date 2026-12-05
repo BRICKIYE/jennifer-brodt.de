@@ -116,12 +116,15 @@ section { padding: var(--s10) clamp(24px, 4vw, 72px); border-bottom: 1px solid v
 }
 .band.live .about { text-shadow: 0 1px 22px rgba(0,0,0,.3); }
 /* Nach dem Zoom tauchen Foto und Text schnell und nacheinander auf, damit der Balken nicht allein dasteht */
-.band.arrive .portrait, .band.arrive .text > * { animation: arrive .38s cubic-bezier(.2,.7,.2,1) both; }
-.band.arrive .text > :nth-child(2) { animation: arrive-still .3s ease .02s both; }   /* erster Absatz bleibt an Ort und Stelle, weil der Balken unter „ich bin" liegt */
-.band.arrive .text > :nth-child(3) { animation-delay: .09s; }
-.band.arrive .text > :nth-child(4) { animation-delay: .14s; }
-.band.arrive .text > :nth-child(n+5) { animation-delay: .19s; }
+/* Foto wächst weich aus dem Hintergrund heran (länger, mit leichtem Vergrößern); der Text steigt etwas später und schneller nach */
+.band.arrive .portrait { animation: arrive-photo 1s cubic-bezier(.22,.6,.2,1) .05s both; }
+.band.arrive .text > * { animation: arrive .55s cubic-bezier(.2,.7,.2,1) both; }
+.band.arrive .text > :nth-child(2) { animation: arrive-still .5s ease .12s both; }   /* erster Absatz bleibt an Ort und Stelle, weil der Balken unter „ich bin" liegt */
+.band.arrive .text > :nth-child(3) { animation-delay: .22s; }
+.band.arrive .text > :nth-child(4) { animation-delay: .3s; }
+.band.arrive .text > :nth-child(n+5) { animation-delay: .38s; }
 @keyframes arrive { from { opacity: 0; transform: translateY(16px); } }
+@keyframes arrive-photo { 0% { opacity: 0; transform: scale(.9); filter: blur(10px); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; filter: none; } }
 @keyframes arrive-still { from { opacity: 0; } }
 /* Die alte Farb-Überblendung am Ende des Zooms entfällt; die Schrift wird als fertiges Bild skaliert (ruckelt sonst) */
 .hero::before { display: none; }
