@@ -426,7 +426,18 @@ const ZOOM = { duration: 1.6, arrive: .48, back: 1.1, ease: 1.1, depth: 6, blur:
 // slow: Tempo der Lampe beim Zoomen · hold: Tempo danach hinter dem Text (1 = normal; nah dran braucht es mehr, sonst sieht man kaum Bewegung)
 const hero = lavaCanvas.parentElement;
 const nextSection = document.querySelector(hero.dataset.zoomTo || "#about");
-let state = scrollY > 10 ? "below" : "top";      // top | forward | backward | below
+// Start: Immer oben im Hero beginnen (kein automatisches Runterscrollen durch die vom Browser gemerkte Position).
+// Ausnahme: Kommt man von der Unterseite zurück oder öffnet #about/#skills/…, landet man direkt im Bereich, ohne die Lampe am Anfang.
+const SECS = ["about", "skills", "work", "contact"];
+history.scrollRestoration = "manual";
+let want = location.hash.slice(1);
+if (!SECS.includes(want)) {
+  const nav = performance.getEntriesByType("navigation")[0];
+  want = nav && nav.type === "back_forward" ? sessionStorage.getItem("sec") : null;
+}
+if (!SECS.includes(want)) want = null;
+let state = want ? "below" : "top";      // top | forward | backward | below
+if (!want) scrollTo(0, 0);
 let p = 0, animStart = 0, target = null, focus = null, arrived = false;
 // Nach dem Zoom zieht die Lampe (das Canvas) in den nächsten Bereich um und läuft dort weiter:
 const live = !reduce && nextSection && nextSection.classList.contains("band");
@@ -437,6 +448,17 @@ const toHero = () => { if (lavaCanvas.parentElement !== hero) { hero.prepend(lav
 const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const jump = y => { const h = document.documentElement, old = h.style.scrollBehavior; h.style.scrollBehavior = "auto"; scrollTo(0, y); h.style.scrollBehavior = old; };
 const nextTop = () => nextSection ? Math.round(nextSection.getBoundingClientRect().top + scrollY) : innerHeight;
+// Zurück aus einer Unterseite: sofort in den gemerkten Bereich springen (Lampe steht dann schon hinter „Über mich")
+const goWant = () => { const el = want && document.getElementById(want); if (el) { toBand(); jump(Math.round(el.getBoundingClientRect().top + scrollY)); } };
+if (want) { goWant(); addEventListener("load", goWant, { once: true }); }
+// Merken, in welchem Bereich man gerade ist
+const rememberSection = () => {
+  let cur = null;
+  for (const id of SECS) { const el = document.getElementById(id); if (el && scrollY >= el.getBoundingClientRect().top + scrollY - 4) cur = id; }
+  try { cur ? sessionStorage.setItem("sec", cur) : sessionStorage.removeItem("sec"); } catch (e) {}
+};
+addEventListener("pagehide", rememberSection);
+addEventListener("scroll", () => { clearTimeout(rememberSection.t); rememberSection.t = setTimeout(rememberSection, 150); }, { passive: true });
 
 // Wo liegt ein Blob auf dem Bildschirm? (gleiche Kamera wie im Shader: Blick entlang z, Brennweite 1.65)
 const blobScreen = b => [b.x / b.z * 1.65 / ASPECT, b.y / b.z * 1.65];
