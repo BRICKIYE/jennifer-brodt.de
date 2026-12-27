@@ -430,6 +430,8 @@ let state = scrollY > 10 ? "below" : "top";      // top | forward | backward | b
 let p = 0, animStart = 0, target = null, focus = null, arrived = false;
 // Nach dem Zoom zieht die Lampe (das Canvas) in den nächsten Bereich um und läuft dort weiter:
 const live = !reduce && nextSection && nextSection.classList.contains("band");
+// Bilder des nächsten Bereichs schon vorher laden und entpacken, damit der Zoom online nicht ruckelt, wenn sie plötzlich erscheinen
+if (nextSection) nextSection.querySelectorAll("img").forEach(im => { im.loading = "eager"; im.decode && im.decode().catch(() => {}); });
 const toBand = () => { if (live && lavaCanvas.parentElement !== nextSection) { nextSection.prepend(lavaCanvas); nextSection.classList.add("live"); } };
 const toHero = () => { if (lavaCanvas.parentElement !== hero) { hero.prepend(lavaCanvas); nextSection.classList.remove("live"); } };
 const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
