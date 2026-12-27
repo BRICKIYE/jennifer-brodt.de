@@ -122,7 +122,9 @@
       cur = { ...r, rot };
       bar.style.opacity = 1;
       bar.classList.toggle("ink", ink);
-      bar.style.width = r.w + "px"; bar.style.height = r.h + "px";
+      const sw = r.w.toFixed(1) + "px", sh = r.h.toFixed(1) + "px";   // Größe nur schreiben, wenn sie sich ändert (spart Layout bei jedem Bild)
+      if (sw !== bar._w) { bar.style.width = bar._w = sw; }
+      if (sh !== bar._h) { bar.style.height = bar._h = sh; }
       bar.style.transform = `translate(${r.x}px, ${r.y}px) rotate(${rot}deg)`;
     }
     requestAnimationFrame(frame);

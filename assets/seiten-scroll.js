@@ -75,7 +75,7 @@
   }
 
   const inScrollable = (el, dy) => {
-    for (; el && el !== document.body; el = el.parentElement) {
+    for (; el instanceof Element && el !== document.body; el = el.parentElement) {
       const cs = getComputedStyle(el);
       if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) {
         if (dy > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0) return true;
